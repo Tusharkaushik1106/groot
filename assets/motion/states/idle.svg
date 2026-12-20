@@ -1,0 +1,11 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="74" height="74" viewBox="-200 -200 1654 1654"><title>Groot · idle</title><defs>
+<path id="b" d="M385 530 C337 367 184 366 100 511 C-40 752 226 1051 422 1120 C695 1216 1040 1066 1169 761 C1270 524 1037 392 747 596 C927 315 850 145 714 145 C560 145 440 368 385 530Z"/>
+<clipPath id="clip"><use xlink:href="#b"/></clipPath>
+<linearGradient id="g0" x2=".5" y2="1"><stop stop-color="#78ceb0"/><stop offset="1" stop-color="#60bfa2"/></linearGradient><linearGradient id="g1" x2=".5" y2="1"><stop stop-color="#bcf6d9"/><stop offset="1" stop-color="#a2f2d5"/></linearGradient><linearGradient id="g2" x2=".5" y2="1"><stop stop-color="#20b59a"/><stop offset="1" stop-color="#079581"/></linearGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#004f4a" stop-opacity=".78"/><stop offset=".09" stop-color="#00796d" stop-opacity=".59"/><stop offset="1" stop-color="#004e45" stop-opacity=".23"/></linearGradient>
+<linearGradient id="shine"><stop stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="#005e55" stop-opacity=".55"/><stop offset=".68" stop-color="#effff4" stop-opacity=".81"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+</defs><style>.all{transform-origin:50% 51.21%;animation:all 5000ms ease-in-out infinite}@keyframes all{0%{transform:scale(0.981)}50%{transform:scale(1.026)}100%{transform:scale(0.981)}}.wash{transform-origin:50% 51.21%;animation:wash 5000ms ease-in-out infinite}@keyframes wash{0%{opacity:0.12}50%{opacity:0}100%{opacity:0.12}}</style><g class="all"><g class="mark"><use xlink:href="#b" fill="url(#g0)"/><g clip-path="url(#clip)">
+<path fill="#27827f" d="M385 530 Q345 420 520 90 L1000 90 930 1200 396 1046 Q255 777 385 530"/>
+<path fill="url(#g1)" d="M385 530 C326 730 363 916 400 1020 C463 806 626 672 747 596 L980 494 980 40 413 40Z"/>
+<path fill="url(#g2)" d="M747 596 C545 757 392 932 396 1046 Q394 1105 422 1120 L420 1280 1300 1280 1300 365 920 365Z"/>
+</g><use xlink:href="#b" fill="none" stroke="#10483f" stroke-opacity=".65" stroke-width="20"/></g><use xlink:href="#b" class="wash" fill="#00594b"/></g></svg>

@@ -1,0 +1,76 @@
+{
+  "canvasPx": 74,
+  "logoBoxPx": 56,
+  "static": "bloom.svg",
+  "states": {
+    "idle": {
+      "file": "states/idle.svg",
+      "durationMs": 5000,
+      "mode": "loop"
+    },
+    "listening": {
+      "file": "states/listening.svg",
+      "durationMs": 1600,
+      "mode": "loop"
+    },
+    "thinking": {
+      "file": "states/thinking.svg",
+      "durationMs": 1350,
+      "mode": "loop"
+    },
+    "acting": {
+      "file": "states/acting.svg",
+      "durationMs": 660,
+      "mode": "loop"
+    },
+    "typing": {
+      "file": "states/typing.svg",
+      "durationMs": 540,
+      "mode": "loop"
+    },
+    "needs-approval": {
+      "file": "states/needs-approval.svg",
+      "durationMs": 1800,
+      "mode": "loop"
+    },
+    "paused": {
+      "file": "states/paused.svg",
+      "durationMs": 0,
+      "mode": "static"
+    },
+    "done": {
+      "file": "states/done.svg",
+      "durationMs": 720,
+      "mode": "once",
+      "next": "idle"
+    },
+    "error": {
+      "file": "states/error.svg",
+      "durationMs": 600,
+      "mode": "once",
+      "next": "idle"
+    },
+    "speaking": {
+      "file": "states/speaking.svg",
+      "durationMs": 1800,
+      "mode": "loop"
+    },
+    "loading": {
+      "file": "states/loading.svg",
+      "durationMs": 1600,
+      "mode": "loop"
+    },
+    "appear": {
+      "file": "states/appear.svg",
+      "durationMs": 250,
+      "mode": "once",
+      "next": "idle"
+    },
+    "disappear": {
+      "file": "states/disappear.svg",
+      "durationMs": 250,
+      "mode": "once",
+      "next": "hidden"
+    }
+  }
+}
