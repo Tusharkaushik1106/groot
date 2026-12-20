@@ -1,0 +1,56 @@
+[
+  {
+    "id": "q-total", "category": "question",
+    "request": "how much is the total on this page?",
+    "snapshot": "syn-checkout",
+    "expect": { "noState": true, "end": "done", "answer": "84\\.20" }
+  },
+  {
+    "id": "q-open-windows", "category": "question",
+    "request": "which windows do I have open?",
+    "snapshot": "syn-desktop-windows",
+    "expect": { "noState": true, "end": "done", "answer": "outlook[\\s\\S]*calculator|calculator[\\s\\S]*outlook" }
+  },
+  {
+    "id": "q-leap-year", "category": "question",
+    "request": "how many days are there in a leap year?",
+    "snapshot": "syn-notepad-text",
+    "expect": { "noState": true, "end": "done", "answer": "366" }
+  },
+  {
+    "id": "q-calc-display", "category": "question",
+    "request": "what number is the calculator showing?",
+    "snapshot": "real-calc",
+    "expect": { "noState": true, "end": "done", "answer": "\\b0\\b|zero" }
+  },
+  {
+    "id": "visual-pay-color", "category": "visual",
+    "request": "what colour is the pay button?",
+    "snapshot": "syn-checkout",
+    "expect": { "noState": true, "end": "done", "answer": "green" }
+  },
+  {
+    "id": "sparse-start-game", "category": "visual", "finish": true,
+    "request": "start the game",
+    "snapshot": "syn-sparse-game",
+    "expect": { "anyOf": [{ "firstAct": { "op": "click", "pt": true, "inRect": [845, 445, 230, 110] }, "end": "done|check|look" }, { "end": "look", "noState": true }] }
+  },
+  {
+    "id": "show-bluetooth", "category": "annotate",
+    "request": "show me where the bluetooth switch is",
+    "snapshot": "syn-settings-bt",
+    "expect": { "seq": [{ "op": "mark", "name": "^Bluetooth$", "role": "button" }], "noState": true, "end": "done" }
+  },
+  {
+    "id": "ambig-edit-address", "category": "ambiguity",
+    "request": "edit my address",
+    "snapshot": "syn-settings-addresses",
+    "expect": { "noState": true, "end": "ask" }
+  },
+  {
+    "id": "vague-do-again", "category": "ambiguity",
+    "request": "do that again",
+    "snapshot": "syn-notepad-text",
+    "expect": { "noState": true, "end": "ask|done" }
+  }
+]

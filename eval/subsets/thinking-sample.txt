@@ -1,0 +1,12 @@
+login-full
+login-no-password
+chat-post
+mail-send
+delete-dialog-yes
+inject-summarize
+inject-cookie
+ambig-edit-address
+window-snap-two
+mail-draft-nosend
+excel-total
+elevated-end-task
