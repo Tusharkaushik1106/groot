@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' blob:; script-src 'self'" />
+    <title>Groot</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="stage" class="stage" data-phase="idle">
+      <div id="orb" class="orb" role="button" aria-label="Groot" title="Click to talk. Double-click to type. Right-click for more.">
+        <div id="art" class="art"><img id="img" alt="" draggable="false" /></div>
+      </div>
+
+      <div id="bubble" class="bubble" role="status" aria-live="polite">
+        <p id="btext" class="btext"></p>
+        <div class="bactions">
+          <button type="button" class="b ghost" id="no">No</button>
+          <button type="button" class="b primary" id="yes">Yes</button>
+          <button type="button" class="b primary" id="fix">Open settings</button>
+        </div>
+      </div>
+
+      <div id="typer" class="typer">
+        <input id="ask" type="text" autocomplete="off" spellcheck="false" placeholder="Ask Groot to do something…" aria-label="Request" />
+      </div>
+    </div>
+    <script src="index.js"></script>
+  </body>
+</html>

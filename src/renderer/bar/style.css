@@ -1,0 +1,224 @@
+/*
+ * The orb: the user's motion artwork (one <img> per state) at the top of the window,
+ * caption bubble and text input below it. Moving parts animate transform / opacity /
+ * filter only. Geometry (keep in sync with src/main/windows/bar.ts): window 360x330,
+ * logo canvas 74 at the top; --orbx (set from main) is the logo centre.
+ */
+:root {
+  --accent: #20b59a;
+  --accent-rgb: 32, 181, 154;
+  --warn: #ffb224;
+  --warn-rgb: 255, 178, 36;
+  --err-rgb: 255, 90, 82;
+  --text: #eeece6;
+  --dim: #a3a8a5;
+  --panel: rgba(24, 28, 29, 0.96);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --canvas: 74px;
+  --orbx: 180px;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--ui);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+.stage {
+  position: fixed;
+  inset: 0;
+}
+
+/* ------------------------------------------------------------------ the logo */
+.orb {
+  position: absolute;
+  top: 0;
+  left: calc(var(--orbx) - var(--canvas) / 2);
+  width: var(--canvas);
+  height: var(--canvas);
+  cursor: pointer;
+}
+.art {
+  width: 100%;
+  height: 100%;
+  /* a soft shadow so the artwork holds up on white pages; brightness follows the mic level */
+  filter: brightness(var(--lift, 1)) drop-shadow(0 1px 2.5px rgba(0, 0, 0, 0.38));
+  transform: scale(var(--swell, 1));
+  will-change: transform, filter, opacity;
+}
+.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ caption bubble + text input (below the logo) */
+.bubble,
+.typer {
+  position: absolute;
+  top: calc(var(--canvas) + 2px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity 140ms ease-out,
+    transform 140ms ease-out,
+    visibility 0s linear 140ms;
+}
+[data-bubble='1'] .bubble,
+[data-typer='1'] .typer {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 140ms ease-out,
+    transform 140ms ease-out,
+    visibility 0s;
+}
+[data-typer='1'] .bubble {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.bubble {
+  width: max-content;
+  max-width: 320px;
+  max-height: 240px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 6px 16px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.btext {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.btext::-webkit-scrollbar {
+  width: 5px;
+}
+.btext::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+}
+[data-kind='live'] .btext {
+  color: var(--dim);
+}
+[data-kind='confirm'] .bubble {
+  border-color: rgba(var(--warn-rgb), 0.55);
+}
+[data-kind='confirm'] .btext {
+  font-weight: 500;
+}
+[data-kind='error'] .bubble {
+  border-color: rgba(var(--err-rgb), 0.5);
+}
+
+.bactions {
+  display: none;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.b {
+  display: none;
+  font: 600 13px var(--ui);
+  height: 28px;
+  min-width: 52px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+.b:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.b.primary {
+  background: var(--accent);
+  color: #04241d;
+}
+.b.primary:hover {
+  background: #3cc9ad;
+}
+.b.ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.b.ghost:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+[data-kind='confirm'] .bactions,
+[data-kind='error'][data-fix='1'] .bactions {
+  display: flex;
+}
+[data-kind='confirm'] #yes,
+[data-kind='confirm'] #no,
+[data-kind='error'][data-fix='1'] #fix {
+  display: inline-block;
+}
+[data-kind='confirm'] #yes {
+  background: var(--warn);
+  color: #2a1a00;
+}
+[data-kind='confirm'] #yes:hover {
+  background: #ffc457;
+}
+
+.typer {
+  width: 320px;
+  height: 40px;
+  border-radius: 20px;
+  background: var(--panel);
+  border: 1px solid rgba(var(--accent-rgb), 0.6);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 6px 16px rgba(0, 0, 0, 0.35);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+}
+.typer input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: 400 14.5px var(--ui);
+  caret-color: var(--accent);
+  user-select: text;
+}
+.typer input::placeholder {
+  color: #6f7572;
+}
+
+/* reduced motion: static artwork, opacity only */
+[data-rm='1'] .art {
+  transform: none !important;
+  transition: opacity 150ms;
+}
+[data-rm='1'] .bubble,
+[data-rm='1'] .typer {
+  transform: none !important;
+}
