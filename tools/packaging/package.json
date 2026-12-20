@@ -1,0 +1,9 @@
+{
+  "name": "groot-packaging-tools",
+  "private": true,
+  "description": "Isolated tools for scripts/package-app.mjs. Install here only: npm install --prefix tools/packaging",
+  "dependencies": {
+    "rcedit": "5.0.2",
+    "@electron/asar": "4.3.4"
+  }
+}
