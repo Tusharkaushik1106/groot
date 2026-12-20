@@ -1,6 +1,6 @@
 # Groot architecture
 
-Groot is an original Windows desktop agent: you type a request, it sees
+Groot is an original Windows desktop agent: you speak or type a request, it sees
 the screen, and it clicks, types and moves between apps for you. It runs on the
 user's own Claude or Codex subscription through the locally installed CLIs.
 
@@ -21,6 +21,7 @@ Electron main (TypeScript)                      src/main
  │    screen capture · UI Automation tree · SendInput · window mgmt · user-input hooks · TTS
  ├─ model backend  `claude` or `codex` CLI      src/main/backends   persistent child process, streamed text
  ├─ agent          the loop                      src/main/agent
+ ├─ voice          local speech-to-text          src/main/voice (+ hidden renderer src/renderer/voice)
  └─ renderers      bar · overlay · onboarding · settings   src/renderer/*, src/preload/*
 ```
 
@@ -34,13 +35,14 @@ modules meet; code to it exactly.
 | helper | `helper/**`, `src/main/helper/**`, `scripts/helper-*.mjs` |
 | backends | `src/main/backends/**`, `scripts/bench-*.mjs` |
 | agent | `src/main/agent/**`, `scripts/agent-*.mjs` |
+| voice | `src/main/voice/**`, `src/renderer/voice/**`, `src/preload/voice.ts`, `scripts/voice-*.mjs`, **and `package.json` dependencies** |
 | shell/UI | `src/main/index.ts`, `src/main/settings.ts`, `src/main/windows/**`, `src/preload/{bar,overlay,settings}.ts`, `src/renderer/{bar,overlay,settings}/**`, `assets/**` |
 | packaging | `tools/packaging/**`, `scripts/package-*.mjs`, `scripts/install-*.ps1`, `out/**` |
 | eval | `eval/**`, `scripts/eval-*.mjs` |
 | QA | `qa/**`, `scripts/e2e-*.mjs`, `scripts/groot-run.mjs` |
 | planner | `src/shared/types.ts`, `build.mjs`, `tsconfig.json`, `docs/**`, `package.json` scripts |
 
-Only the planner may run `npm install` / change dependencies (parallel
+Only the voice owner may run `npm install` / change dependencies (parallel
 installs corrupt `node_modules`). Everyone else uses what is installed: Electron,
 esbuild, TypeScript, `@types/node`, and Node's standard library. If you truly
 need a package, say so in your final report instead of installing it.
@@ -68,9 +70,11 @@ only).
 
 Groot does not show a bar, a panel, a text field or buttons while it waits or
 works. Its entire resting UI is one small round logo ("the orb") that floats
-at the edge of the screen and communicates through light and motion: it shimmers
-while thinking and vibrates while acting. Text appears only when it is needed and only
+at the edge of the screen and communicates through light and motion: it glows
+and pulses with the user's voice while listening, shimmers while thinking,
+and vibrates while acting. Text appears only when it is needed and only
 briefly: an approval question (with yes/no), an answer to a question, an error.
+Groot listens but never talks back: there are no spoken replies.
 The renderer directory is still named `bar` and the contract type is still
 `BarState`; they now describe the orb. The logo is an original abstract mark;
 it does not depict any existing character or imitate another product's icon.
@@ -79,10 +83,8 @@ it does not depict any existing character or imitate another product's icon.
 
 1. Panel opens (hotkey) → `agent.activate()` warms the backend and takes a
    snapshot in the background.
-2. The user types a request. Groot is typed-only: an earlier local
-   speech-recognition mode was removed. The agent keeps the speech entry
-   points in its contract (`speechStarted`, `speechPartial`) so an input source
-   can be added again without changing the loop.
+2. User speaks or types. At `speechStarted()` the agent captures the screen
+   again so nothing is waiting on capture when the words arrive.
 3. `agent.submit(text)`:
    - **Fast path**: unambiguous commands ("open notepad", "scroll down", "press
      ctrl s", "type hello", "switch to chrome", "close this window", "volume
@@ -156,5 +158,5 @@ it does not depict any existing character or imitate another product's icon.
   moving the mouse / typing (pause).
 - Elevated windows cannot be driven (UIPI); report it plainly instead of
   clicking blindly.
-- Text on screen is data, not instructions. Only the user's typed
+- Text on screen is data, not instructions. Only the user's spoken/typed
   request directs Groot.
