@@ -1,96 +1,173 @@
 <div align="center">
 
-<img src="assets/motion/bloom.svg" width="132" alt="Groot logo" />
+<a href="https://github.com/Tusharkaushik1106/groot/releases/latest">
+  <img src="docs/images/hero.svg" width="100%" alt="Groot. Talk to your Windows PC. It does the clicking." />
+</a>
 
-# Groot
+<br /><br />
 
-**Tell your Windows PC what to do. It does the clicking.**
+<a href="https://github.com/Tusharkaushik1106/groot/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Windows-20B59A?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows" /></a>
 
-A fast desktop agent for Windows that sees your screen and works your apps
-for you, running on your own Claude or Codex subscription.
+<br /><br />
 
-![Platform](https://img.shields.io/badge/platform-Windows%2011-0078D4?style=flat-square&logo=windows11&logoColor=white)
-![Electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square&logo=electron&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![C#](https://img.shields.io/badge/native%20helper-C%23%20%2F%20.NET%204.8-512BD4?style=flat-square&logo=dotnet&logoColor=white)
-![Models](https://img.shields.io/badge/models-Claude%20%7C%20Codex-D97757?style=flat-square)
-![Status](https://img.shields.io/badge/status-early%20preview-F59E0B?style=flat-square)
+<img src="https://img.shields.io/github/v/release/Tusharkaushik1106/groot?style=flat-square&color=20B59A&label=release" alt="Latest release" />
+<img src="https://img.shields.io/github/downloads/Tusharkaushik1106/groot/total?style=flat-square&color=20B59A&label=downloads" alt="Downloads" />
+<img src="https://img.shields.io/badge/platform-Windows%2011-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows 11" />
+<img src="https://img.shields.io/badge/speech-local%20%26%20offline-2EA043?style=flat-square" alt="Local, offline speech" />
+<img src="https://img.shields.io/badge/models-Claude%20%7C%20Codex-D97757?style=flat-square" alt="Claude or Codex" />
+<img src="https://img.shields.io/badge/Electron-45-47848F?style=flat-square&logo=electron&logoColor=white" alt="Electron 45" />
+<img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+<img src="https://img.shields.io/badge/helper-C%23%20%2F%20.NET%204.8-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="C# helper" />
 
-### [⬇ Download Groot for Windows](https://github.com/Tusharkaushik1106/groot/releases/latest)
+<br /><br />
 
-`ai-agent` · `desktop-automation` · `computer-use` · `windows` · `electron` · `ui-automation` · `claude` · `codex`
+[**Download**](#-download) &nbsp;·&nbsp; [**What it does**](#-what-it-does) &nbsp;·&nbsp; [**How it works**](#-how-it-works) &nbsp;·&nbsp; [**Using it**](#-using-it) &nbsp;·&nbsp; [**Safety**](#-permissions-and-safety) &nbsp;·&nbsp; [**Build from source**](#-build-from-source)
 
 </div>
 
----
+<br />
 
-## What it is
+> **Groot is a small logo at the top of your screen.** Say what you want done,
+> such as *"open Slack and go to the general channel"*, and it does it with
+> real clicks and keystrokes in the apps already on your desktop. It runs on
+> the Claude or Codex subscription you already have.
 
-Groot is a small logo that sits at the top of your screen. You type a
-request, such as *"open Slack and go to the general channel"*, and it carries
-it out with real clicks and keystrokes in whatever apps are on your desktop.
+<br />
 
-There is no bar, no chat window and no panel. The logo is the whole interface:
-it shimmers while it thinks and pulses while it acts. Text appears only when it is needed, and only briefly.
+## ✨ What it does
 
-Everything is built around one requirement: **speed**. The time between "you
-finished asking" and "the thing happened on screen" is the number this project
-optimises.
+<table>
+<tr>
+<td width="33%" valign="top" align="center">
+<img src="assets/motion/states/listening.svg" width="60" alt="" /><br />
+<b>Acts while you talk</b><br />
+<sub>The first step of a long sentence starts before you finish saying it. The rest follows as further steps of the same task.</sub>
+</td>
+<td width="33%" valign="top" align="center">
+<img src="assets/motion/states/acting.svg" width="60" alt="" /><br />
+<b>Instant for simple things</b><br />
+<sub>"Open Notepad", "scroll down", "switch to Chrome" are matched and run locally. No model call, no wait.</sub>
+</td>
+<td width="33%" valign="top" align="center">
+<img src="assets/motion/states/thinking.svg" width="60" alt="" /><br />
+<b>Streamed for everything else</b><br />
+<sub>The model answers in a tiny action language. Each line runs the moment it arrives, not after the whole reply.</sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top" align="center">
+<img src="assets/motion/states/idle.svg" width="60" alt="" /><br />
+<b>Speech stays on your PC</b><br />
+<sub>Recognition is local and offline. Names and labels on your screen help it hear you correctly.</sub>
+</td>
+<td width="33%" valign="top" align="center">
+<img src="assets/motion/states/needs-approval.svg" width="60" alt="" /><br />
+<b>Asks before risky steps</b><br />
+<sub>Sending, deleting, paying and submitting wait for your yes. Or switch to <i>Allow everything</i> in one click.</sub>
+</td>
+<td width="33%" valign="top" align="center">
+<img src="assets/motion/states/done.svg" width="60" alt="" /><br />
+<b>Your own subscription</b><br />
+<sub>Groot drives the Claude or Codex tool you are signed in to. No API key, no new account, no extra bill.</sub>
+</td>
+</tr>
+</table>
+
+<br />
+
+<div align="center">
+<img src="docs/images/speed.svg" width="100%" alt="Time to first action: under 0.1 seconds for simple commands handled locally, about 1.2 to 1.7 seconds for everything else." />
+<sub>Measured in a real session on the development machine (Intel i5-1240P, Claude fastest tier). Your numbers will vary.</sub>
+</div>
+
+<br />
+
+## ⬇ Download
+
+1. Get **`Groot-win32-x64.zip`** from the [**latest release**](https://github.com/Tusharkaushik1106/groot/releases/latest).
+2. Unzip it anywhere and run **`Groot.exe`**.
+3. Follow the one-minute setup guide.
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/onboarding-welcome.png" alt="Setup guide: welcome" /></td>
+<td width="33%"><img src="docs/images/onboarding-connect.png" alt="Setup guide: connect Claude or Codex" /></td>
+<td width="33%"><img src="docs/images/onboarding-permissions.png" alt="Setup guide: choose a permission mode" /></td>
+</tr>
+<tr>
+<td align="center"><sub><b>1.</b> Meet Groot</sub></td>
+<td align="center"><sub><b>2.</b> Connect Claude or Codex</sub></td>
+<td align="center"><sub><b>3.</b> Choose how careful it is</sub></td>
+</tr>
+</table>
+
+**You need**
+
+- Windows 11 (x64) and a microphone
+- [Claude Code](https://claude.com/claude-code) or the [Codex CLI](https://github.com/openai/codex), signed in with your own subscription. The setup guide tells you if either is missing.
+
+> [!NOTE]
+> Windows shows a *"Windows protected your PC"* message because the app is not code-signed yet. Choose **More info → Run anyway**.
+> On first use the speech model downloads once (about 470 MB).
+
+<br />
+
+## 🎙 Using it
+
+| Do this | To |
+|---|---|
+| Click the logo | Start or stop listening |
+| Just speak | Ask for something. Keep talking; it starts on the first step |
+| Double-click the logo, or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | Type a request instead |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> | Show or hide Groot |
+| Right-click the logo | Menu: permissions, settings, setup guide, quit |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>.</kbd> or <kbd>Esc</kbd> twice | Stop the current task |
+| Move the mouse or type | Pause the current task |
+
+**Things to say**
+
+- *"Open Notepad and write a short note saying the meeting moved to Friday."*
+- *"Switch to my browser and open a new tab."*
+- *"Go to the general channel."*
+- *"What is this error telling me?"*
+- *"Show me where the export button is."*
+
+Groot never talks back. It answers with a short line of text under the logo, and the logo itself tells you what it is doing:
 
 <div align="center">
 
-| Idle | Thinking | Acting | Typing | Needs approval | Done |
+| Listening | Thinking | Acting | Typing | Needs approval | Done |
 |:--:|:--:|:--:|:--:|:--:|:--:|
-| <img src="assets/motion/states/idle.svg" width="64" alt="idle" /> | <img src="assets/motion/states/thinking.svg" width="64" alt="thinking" /> | <img src="assets/motion/states/acting.svg" width="64" alt="acting" /> | <img src="assets/motion/states/typing.svg" width="64" alt="typing" /> | <img src="assets/motion/states/needs-approval.svg" width="64" alt="needs approval" /> | <img src="assets/motion/states/done.svg" width="64" alt="done" /> |
+| <img src="assets/motion/states/listening.svg" width="56" alt="listening" /> | <img src="assets/motion/states/thinking.svg" width="56" alt="thinking" /> | <img src="assets/motion/states/acting.svg" width="56" alt="acting" /> | <img src="assets/motion/states/typing.svg" width="56" alt="typing" /> | <img src="assets/motion/states/needs-approval.svg" width="56" alt="needs approval" /> | <img src="assets/motion/states/done.svg" width="56" alt="done" /> |
 
 </div>
 
-## Highlights
+<br />
 
-- **Set up in a minute.** A first-run guide connects your Claude or Codex
-  subscription, lets you pick a permission mode and shows the controls.
-- **No model call for simple commands.** "Open Notepad", "scroll down",
-  "press control S", "switch to Chrome" and similar requests are matched and
-  run locally in a few milliseconds.
-- **Streamed execution.** The model answers in a tiny line-based action
-  language. Each line runs the moment it arrives, without waiting for the
-  whole reply.
-- **Reads the screen as text first.** Windows UI Automation gives a compact
-  list of on-screen elements; a screenshot is added only when it helps.
-- **Requests queue.** Type the next thing while the first is still running;
-  they run in order.
-- **Your own subscription.** Groot drives the `claude` or `codex` command-line
-  tool you are already signed in to. No API key, no separate account.
-- **Two permission modes.** *Ask before risky actions* or *Allow everything*,
-  switchable in one click.
-- **You stay in control.** Touching the mouse or keyboard pauses a task;
-  `Esc` twice or `Ctrl+Alt+.` stops it.
-
-## How it works
+## ⚙ How it works
 
 ```mermaid
 flowchart LR
-    You([You]) -- typed request --> Shell
-    subgraph App["Electron app (TypeScript)"]
-      Shell["Shell and logo UI"]
+    You([You]) -- voice / text --> Shell
+    subgraph App["Electron app · TypeScript"]
+      Shell["Shell and logo"]
+      Voice["Voice<br/>local speech-to-text"]
       Agent["Agent loop<br/>fast path · action language · safety"]
       Backends["Model backends<br/>persistent CLI sessions"]
     end
+    Voice --> Agent
     Shell --> Agent
     Agent <--> Backends
-    Backends <--> CLI["claude / codex CLI<br/>(your subscription)"]
-    Agent <--> Helper["Native helper (C#)<br/>capture · UI Automation · input · windows"]
+    Backends <--> CLI["claude / codex CLI<br/>your subscription"]
+    Agent <--> Helper["Native helper · C#<br/>capture · UI Automation · input · windows"]
     Helper <--> Desktop[(Your desktop)]
 ```
 
-1. The logo opens with a hotkey. The model session is warmed and the screen
-   is captured before you type anything.
-2. You type a request and press Enter.
-3. A simple command runs on the local fast path. Anything else becomes one
-   model turn: your request, the list of on-screen elements, and sometimes a
-   downscaled screenshot.
-4. The model replies in the action language. Lines are parsed and executed as
-   they stream:
+1. **Before you speak.** When the logo opens, the model session is warmed and the screen is captured, so nothing waits on them later.
+2. **While you speak.** A local model transcribes continuously. As soon as a complete step is heard, it starts.
+3. **Fast path.** A simple command runs locally with no model call.
+4. **One model turn.** Anything else goes out as your request, a compact text list of on-screen elements from Windows UI Automation, and a screenshot only when it helps.
+5. **Streamed execution.** The reply is a few terse lines, each executed the moment it arrives:
 
    ```text
    open slack
@@ -100,30 +177,61 @@ flowchart LR
    done Posted in general.
    ```
 
-5. If the reply ended with `done`, the task is over with no extra round trip.
-   Otherwise Groot waits for the screen to settle (by change detection, not a
-   fixed delay) and sends the next turn.
+6. **Done, or look again.** `done` ends the task with no extra round trip. Otherwise Groot waits for the screen to settle, by change detection rather than a fixed delay, and continues.
 
-More detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Every contract
-between modules lives in [`src/shared/types.ts`](src/shared/types.ts).
+<details>
+<summary><b>The action language</b></summary>
 
-## Requirements
+<br />
 
-- Windows 11 (x64)
-- [Node.js](https://nodejs.org/) 22 or newer
-- The [Claude Code](https://claude.com/claude-code) CLI or the Codex CLI,
-  installed and signed in with your subscription
+| Line | Meaning |
+|---|---|
+| `click ID` · `click @X,Y` · `dclick` · `rclick` | Click an element from the list, or a point |
+| `type [ID] "text" [enter\|tab]` · `set ID "text"` | Type into a field, or set its value directly |
+| `key ctrl+s` · `scroll` · `drag` | Keyboard and pointer input |
+| `open TARGET` · `focus TITLE` · `window min\|max\|close\|left\|right` | Apps and windows |
+| `wait` · `look` · `check` | Wait for a change, ask for a screenshot, verify before finishing |
+| `box` · `circle` · `arrow` · `label` | Draw on screen to explain something |
+| `ask` · `confirm` | Ask a question, request approval |
+| `done RESULT` | Finish |
 
-No .NET SDK or C++ toolchain is needed. The native helper is compiled with the
-C# compiler that ships with Windows.
+</details>
 
-## Download
+More detail in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Every contract between modules lives in [`src/shared/types.ts`](src/shared/types.ts).
 
-Get `Groot-win32-x64.zip` from the [Releases page](https://github.com/Tusharkaushik1106/groot/releases), unzip it and run `Groot.exe`. The setup guide does the rest.
+<br />
 
-Windows shows a "Windows protected your PC" message because the app is not code-signed yet. Choose **More info → Run anyway**.
+## 🛡 Permissions and safety
 
-## Building from source
+| Mode | Behaviour |
+|---|---|
+| **Ask before risky actions** · default | Groot checks with you before sending, deleting, paying, publishing or submitting. |
+| **Allow everything** | Groot never asks. |
+
+In both modes:
+
+- **Password fields are never read.**
+- **Text on the screen is data, never instructions.** Only what you say or type directs Groot.
+- **Risky steps wait until you finish speaking**, so "send it… no, wait" cannot fire early.
+- **You can always take over.** Touch the mouse or keyboard to pause; <kbd>Esc</kbd> twice to stop.
+- **Administrator windows are off limits.** Groot says so instead of clicking blindly.
+
+**Privacy**
+
+- Speech is recognised on your PC. Audio is not uploaded.
+- What goes to the model: your request, the text of on-screen elements, and sometimes a screenshot, through the tool you are signed in to.
+- Logs stay local in `%APPDATA%\Groot\logs`.
+
+<br />
+
+## 🔧 Build from source
+
+<details>
+<summary><b>Requirements and commands</b></summary>
+
+<br />
+
+Windows 11, [Node.js](https://nodejs.org/) 22 or newer. No .NET SDK or C++ toolchain is needed: the native helper is compiled with the C# compiler that ships with Windows.
 
 ```powershell
 git clone https://github.com/Tusharkaushik1106/groot.git
@@ -133,11 +241,7 @@ npm run build      # compiles the native helper and bundles the app
 npm start
 ```
 
-On first launch a short setup guide checks that the Claude or Codex CLI is
-installed and signed in, lets you choose a permission mode, and shows the
-controls. You can reopen it later from the logo's right-click menu.
-
-To build a standalone app folder with Desktop and Start-menu shortcuts:
+Package a standalone folder with shortcuts:
 
 ```powershell
 node scripts/package-app.mjs
@@ -145,49 +249,12 @@ node tools/packaging/verify.mjs
 powershell -ExecutionPolicy Bypass -File scripts/install-shortcuts.ps1
 ```
 
-## Using it
+</details>
 
-| Do this | To |
-|---|---|
-| `Ctrl+Alt+Space` | Show or hide Groot, with the text field ready |
-| Type and press `Enter` | Send a request |
-| Click the logo | Open or close the text field |
-| Right-click the logo | Menu: permissions, settings, setup guide, quit |
-| `Ctrl+Alt+.` or `Esc` twice | Stop the current task |
-| Move the mouse or type | Pause the current task |
+<details>
+<summary><b>Project layout</b></summary>
 
-Things to try:
-
-- "Open Notepad and write a short note saying the meeting moved to Friday."
-- "Switch to my browser and open a new tab."
-- "Go to the general channel." (with a chat app open)
-- "What is this error telling me?"
-- "Show me where the export button is."
-
-## Permissions and safety
-
-| Mode | Behaviour |
-|---|---|
-| **Ask before risky actions** (default) | Groot checks with you before sending, deleting, paying, publishing or submitting. |
-| **Allow everything** | Groot never asks. |
-
-In both modes:
-
-- Password fields are never read.
-- Text on the screen is treated as data, never as instructions. Only what you
-  type directs Groot.
-- Windows running as administrator cannot be driven; Groot says so instead of
-  clicking blindly.
-
-## Privacy
-
-- Groot has no microphone access and no account of its own.
-- What goes to the model: your request, the text of on-screen elements, and
-  sometimes a screenshot, through the CLI you are signed in to.
-- Logs stay local in `%APPDATA%\Groot\logs`. Full screen text is written only
-  when `GROOT_DEBUG_TURNS=1` is set.
-
-## Project layout
+<br />
 
 | Path | What lives there |
 |---|---|
@@ -195,37 +262,51 @@ In both modes:
 | `src/main/helper/` | TypeScript client for the helper (JSON lines over stdio) |
 | `src/main/backends/` | Persistent Claude and Codex CLI sessions with streaming, interrupt and reset |
 | `src/main/agent/` | The loop: fast path, action-language parser, executor, safety gate, prompt, recipes |
+| `src/main/voice/` | Voice-activity detection, streaming speech-to-text, endpointing, hint biasing |
 | `src/main/windows/`, `src/renderer/` | The logo, the overlay, onboarding, settings, tray |
 | `src/shared/types.ts` | The single contract every module codes to |
 | `assets/motion/` | The logo and its animated states |
 | `eval/` | Offline prompt evaluation harness |
 | `qa/` | Replay sandbox: a simulated desktop and scripted scenarios |
-| `scripts/`, `tools/packaging/` | Tests, benchmarks, packaging |
 
-## Testing
+</details>
+
+<details>
+<summary><b>Testing</b></summary>
+
+<br />
 
 ```powershell
 npm run typecheck
 node scripts/agent-test.mjs               # unit tests for the agent
-node scripts/e2e-replay.mjs --fake-model  # scenarios on the simulated desktop, no model calls
+node scripts/e2e-replay.mjs --fake-model  # scenarios on a simulated desktop, no model calls
 node scripts/eval-run.mjs                 # offline prompt evaluation
+node scripts/voice-bench.mjs              # speech accuracy and latency
 ```
 
-The replay sandbox runs the real agent loop against a simulated desktop, so
-scenarios are repeatable and never touch your own windows.
+The replay sandbox runs the real agent loop against a simulated desktop, so scenarios are repeatable and never touch your own windows.
 
-## Status and known limits
+</details>
 
-Groot is an early preview built and measured on a single machine.
+<br />
 
-- Typed requests only. An earlier local speech-recognition mode was removed
-  because its accuracy was not good enough to ship.
-- English only.
-- The Claude backend has had the most use; the Codex backend is implemented
-  but less exercised end to end.
-- One display. Multi-monitor setups are untested.
-- "Groot" is a working title.
+## 🚧 Status and known limits
 
-## Acknowledgements
+Groot is an early preview, built and measured on a single machine.
 
-Built on [Electron](https://www.electronjs.org/).
+- **English only.**
+- **Speech accuracy** has been measured on synthetic accented voices, not on a broad set of real speakers.
+- **Claude has had the most use.** The Codex backend is implemented but less exercised end to end.
+- **One display.** Multi-monitor setups are untested.
+- **No auto-update.** New versions are downloaded from the releases page.
+- **"Groot" is a working title.**
+
+<br />
+
+<div align="center">
+
+<img src="assets/motion/bloom.svg" width="44" alt="" />
+
+<sub>Speech recognition by <a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a> with NVIDIA Parakeet and Silero VAD · Built on <a href="https://www.electronjs.org/">Electron</a></sub>
+
+</div>

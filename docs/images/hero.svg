@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 440" width="1280" height="440" role="img" aria-label="Groot. Talk to your Windows PC. It does the clicking.">
+<title>Groot</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#182623"/><stop offset="1" stop-color="#0c1312"/></linearGradient>
+<radialGradient id="glow1" cx="210" cy="130" r="460" gradientUnits="userSpaceOnUse"><stop stop-color="#20b59a" stop-opacity=".34"/><stop offset="1" stop-color="#20b59a" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow2" cx="1080" cy="400" r="380" gradientUnits="userSpaceOnUse"><stop stop-color="#78ceb0" stop-opacity=".14"/><stop offset="1" stop-color="#78ceb0" stop-opacity="0"/></radialGradient>
+<clipPath id="card"><rect width="1280" height="440" rx="30"/></clipPath>
+<clipPath id="typing"><rect class="type" x="118" y="80" width="290" height="34"/></clipPath>
+<path id="hb" d="M385 530 C337 367 184 366 100 511 C-40 752 226 1051 422 1120 C695 1216 1040 1066 1169 761 C1270 524 1037 392 747 596 C927 315 850 145 714 145 C560 145 440 368 385 530Z"/>
+<clipPath id="hclip"><use xlink:href="#hb"/></clipPath>
+<linearGradient id="hg0" x2=".5" y2="1"><stop stop-color="#78ceb0"/><stop offset="1" stop-color="#60bfa2"/></linearGradient>
+<linearGradient id="hg1" x2=".5" y2="1"><stop stop-color="#bcf6d9"/><stop offset="1" stop-color="#a2f2d5"/></linearGradient>
+<linearGradient id="hg2" x2=".5" y2="1"><stop stop-color="#20b59a"/><stop offset="1" stop-color="#079581"/></linearGradient>
+<g id="hmark"><use xlink:href="#hb" fill="url(#hg0)"/><g clip-path="url(#hclip)">
+<path fill="#27827f" d="M385 530 Q345 420 520 90 L1000 90 930 1200 396 1046 Q255 777 385 530"/>
+<path fill="url(#hg1)" d="M385 530 C326 730 363 916 400 1020 C463 806 626 672 747 596 L980 494 980 40 413 40Z"/>
+<path fill="url(#hg2)" d="M747 596 C545 757 392 932 396 1046 Q394 1105 422 1120 L420 1280 1300 1280 1300 365 920 365Z"/>
+</g><use xlink:href="#hb" fill="none" stroke="#10483f" stroke-opacity=".65" stroke-width="20"/></g>
+</defs>
+<style>
+.breathe{transform-box:fill-box;transform-origin:50% 55%;animation:breathe 5s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.975)}50%{transform:scale(1.03)}}
+.type{transform-box:fill-box;transform-origin:left center;animation:type 10s steps(28,end) infinite}
+@keyframes type{0%{transform:scaleX(0)}24%{transform:scaleX(1)}94%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+.bar{transform-box:fill-box;transform-origin:center;animation:bar 900ms ease-in-out infinite}.b1{animation-delay:-100ms}.b2{animation-delay:-420ms}.b3{animation-delay:-700ms}.b4{animation-delay:-250ms}.b5{animation-delay:-560ms}
+@keyframes bar{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.l1,.l2,.l3,.l4{opacity:0;animation:10s ease-out infinite}
+.l1{animation-name:a1}.l2{animation-name:a2}.l3{animation-name:a3}.l4{animation-name:a4}
+@keyframes a1{0%,29%{opacity:0}32%,93%{opacity:1}97%,100%{opacity:0}}
+@keyframes a2{0%,37%{opacity:0}40%,93%{opacity:1}97%,100%{opacity:0}}
+@keyframes a3{0%,45%{opacity:0}48%,93%{opacity:1}97%,100%{opacity:0}}
+@keyframes a4{0%,55%{opacity:0}58%,93%{opacity:1}97%,100%{opacity:0}}
+.orb{transform-box:fill-box;transform-origin:center;animation:orb 10s ease-in-out infinite}
+@keyframes orb{0%,26%{transform:scale(1)}30%{transform:scale(1.14)}34%{transform:scale(1)}40%{transform:scale(1.1)}46%{transform:scale(1)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.breathe,.type,.bar,.orb,.l1,.l2,.l3,.l4{animation:none;opacity:1;transform:none}}
+</style>
+<g clip-path="url(#card)">
+<rect width="1280" height="440" fill="url(#bg)"/>
+<rect width="1280" height="440" fill="url(#glow1)"/>
+<rect width="1280" height="440" fill="url(#glow2)"/>
+</g>
+<rect x=".75" y=".75" width="1278.5" height="438.5" rx="29.5" fill="none" stroke="#2a3d38" stroke-width="1.5"/>
+
+<svg x="84" y="52" width="138" height="128" viewBox="40 110 1250 1140" overflow="visible"><g class="breathe"><use xlink:href="#hmark"/></g></svg>
+<text x="86" y="292" font-family="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="88" font-weight="700" letter-spacing="-2.5" fill="#f2f7f5">Groot</text>
+<text x="90" y="340" font-family="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="27" fill="#a9bbb5">Talk to your Windows PC.</text>
+<text x="90" y="377" font-family="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="27" font-weight="600" fill="#5fe3c2">It does the clicking.</text>
+
+<g transform="translate(690 56)">
+<rect width="510" height="328" rx="20" fill="#0a100f" stroke="#243631" stroke-width="1.5"/>
+<svg class="orb" x="231" y="14" width="48" height="44" viewBox="40 110 1250 1140" overflow="visible"><use xlink:href="#hmark"/></svg>
+<rect x="60" y="74" width="390" height="46" rx="23" fill="#121b19" stroke="#2c403a" stroke-width="1.5"/>
+<rect class="bar b1" x="80" y="87" width="4" height="20" rx="2" fill="#5fe3c2"/><rect class="bar b2" x="87" y="87" width="4" height="20" rx="2" fill="#5fe3c2"/><rect class="bar b3" x="94" y="87" width="4" height="20" rx="2" fill="#5fe3c2"/><rect class="bar b4" x="101" y="87" width="4" height="20" rx="2" fill="#5fe3c2"/><rect class="bar b5" x="108" y="87" width="4" height="20" rx="2" fill="#5fe3c2"/>
+<g clip-path="url(#typing)"><text x="120" y="103" font-family="'Cascadia Code',Consolas,ui-monospace,Menlo,'DejaVu Sans Mono',monospace" font-size="16.5" fill="#eaf2ef" textLength="284" lengthAdjust="spacingAndGlyphs">open slack and go to general</text></g>
+<line x1="60" y1="140" x2="450" y2="140" stroke="#1b2926"/>
+<g class="l1"><circle cx="86" cy="163" r="10" fill="#123a33"/><path d="M81.5 163.5 l3.2 3.4 l6-7" fill="none" stroke="#5fe3c2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g><text class="l1" x="108" y="168" font-family="'Cascadia Code',Consolas,ui-monospace,Menlo,'DejaVu Sans Mono',monospace" font-size="16.5" fill="#d7e3df">open slack</text><g class="l2"><circle cx="86" cy="199" r="10" fill="#123a33"/><path d="M81.5 199.5 l3.2 3.4 l6-7" fill="none" stroke="#5fe3c2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g><text class="l2" x="108" y="204" font-family="'Cascadia Code',Consolas,ui-monospace,Menlo,'DejaVu Sans Mono',monospace" font-size="16.5" fill="#d7e3df">wait Slack</text><g class="l3"><circle cx="86" cy="235" r="10" fill="#123a33"/><path d="M81.5 235.5 l3.2 3.4 l6-7" fill="none" stroke="#5fe3c2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g><text class="l3" x="108" y="240" font-family="'Cascadia Code',Consolas,ui-monospace,Menlo,'DejaVu Sans Mono',monospace" font-size="16.5" fill="#d7e3df">click 31</text><g class="l4"><circle cx="86" cy="271" r="10" fill="#123a33"/><path d="M81.5 271.5 l3.2 3.4 l6-7" fill="none" stroke="#5fe3c2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g><text class="l4" x="108" y="276" font-family="'Cascadia Code',Consolas,ui-monospace,Menlo,'DejaVu Sans Mono',monospace" font-size="16.5" fill="#5fe3c2">done Opened #general.</text>
+<text x="60" y="308" font-family="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="13" fill="#5c726b">You speak. Each step runs the moment it is understood.</text>
+</g>
+</svg>
