@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+dist/
+build/
+out/
+
+# speech models are downloaded on first run
+models/
+
+# logs, caches and generated results
+*.log
+qa/sessions/
+qa/results/
+qa/.cache/
+qa/end-run.txt
+eval/cache/
+eval/results/
+
+# local scratch
+fix-tmp.mjs
+*.tmp
+.DS_Store
+Thumbs.db
