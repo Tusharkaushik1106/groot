@@ -303,13 +303,13 @@ h1 {
 /* how to use */
 .howto {
   display: grid;
-  grid-template-columns: 214px 1fr;
+  grid-template-columns: 200px 1fr;
   margin: 0;
 }
 .howto dt,
 .howto dd {
   margin: 0;
-  padding: 7px 0;
+  padding: 6px 0;
   border-top: 1px solid var(--line);
 }
 .howto dt {
@@ -321,7 +321,14 @@ h1 {
   font-size: 12.5px;
 }
 .howto-lede {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
+}
+.privacy {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 12px;
 }
 .howto dd .label {
   font-weight: 500;

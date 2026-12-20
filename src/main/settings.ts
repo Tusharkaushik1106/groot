@@ -60,7 +60,8 @@ export function validateSettings(raw: unknown, base: Settings = DEFAULT_SETTINGS
     vision: oneOf(r.vision, ['auto', 'always'] as const, base.vision),
     voiceEnabled: bool(r.voiceEnabled, base.voiceEnabled),
     autoListen: bool(r.autoListen, base.autoListen),
-    speakReplies: bool(r.speakReplies, base.speakReplies),
+    speakReplies: false, // Groot never talks back; a stored `true` from older versions reads as off
+
     language: str(r.language, base.language, 40).trim() || 'auto',
     customInstructions: str(r.customInstructions, base.customInstructions),
     hotkeys: {

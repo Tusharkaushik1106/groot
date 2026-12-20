@@ -1,6 +1,6 @@
 /**
- * Dev mock mode (GROOT_MOCK=1): a scripted AgentController so the UI can
- * be developed and demonstrated without the real agent / helper.
+ * Dev mock mode (GROOT_MOCK=1): a scripted AgentController and VoiceEngine so the UI can
+ * be developed and demonstrated without the real agent / voice / helper.
  *
  * The request text picks the script (case-insensitive keywords):
  *   "send", "delete", "buy", "post"  -> asks for approval before the risky step
@@ -9,7 +9,8 @@
  *   "error"                          -> fails with an account problem
  *   "highlight test"                 -> highlight at physical (100,100,400x200) + labelled boxes at known spots
  *   anything else                    -> a short open-type-save style task
- * GROOT_MOCK_AUTORUN=tour plays every logo state in ~12 s (thinking, acting,
+ * Clicking the orb (mic on) speaks a canned request through the mock voice.
+ * GROOT_MOCK_AUTORUN=tour plays every orb state in ~14 s (listening, thinking, acting,
  * approval, paused, answer, error); add GROOT_MOCK_SNAP=<dir> to save a PNG of each.
  */
 import { screen } from 'electron';
@@ -22,12 +23,14 @@ import type {
   Point,
   Rect,
   Settings,
+  VoiceEngine,
+  VoiceEvent,
 } from '../../shared/types';
 
 class Cancelled extends Error {}
 
 export interface MockAgent extends AgentController {
-  /** The next request (the tour's first request) plays every orb state in turn, for demos and snapshots. */
+  /** The next request (typically the scripted voice one) plays every orb state in turn, for demos and snapshots. */
   tour(): void;
 }
 
@@ -297,6 +300,95 @@ export function createMockAgent(initial: Settings, log: Logger): MockAgent {
     async dispose() {
       run++;
       cancelWaits();
+      listeners.clear();
+    },
+  };
+}
+
+export interface MockVoice extends VoiceEngine {
+  /** Speak a canned utterance on the next listening session (used when the user clicks the mic). */
+  scriptNext(): void;
+}
+
+export function createMockVoice(log: Logger): MockVoice {
+  const listeners = new Set<(e: VoiceEvent) => void>();
+  let listening = false;
+  let prepared: Promise<void> | null = null;
+  let levelTimer: NodeJS.Timeout | null = null;
+  let scriptTimers: NodeJS.Timeout[] = [];
+  let scripted = false;
+  let speaking = false;
+  let level = 0;
+  const emit = (e: VoiceEvent) => listeners.forEach((l) => l(e));
+
+  function runScript(): void {
+    const words = ['open', 'notepad', 'and', 'type', 'a', 'shopping', 'list'];
+    const t = (ms: number, f: () => void) => scriptTimers.push(setTimeout(f, ms));
+    t(900, () => {
+      speaking = true;
+      emit({ event: 'speechStart' });
+    });
+    words.forEach((_, i) => t(1100 + i * 260, () => emit({ event: 'partial', text: words.slice(0, i + 1).join(' ') })));
+    t(1100 + words.length * 260 + 500, () => {
+      speaking = false;
+      emit({ event: 'final', text: words.join(' '), ms: 180 });
+    });
+  }
+
+  return {
+    get listening() {
+      return listening;
+    },
+    prepare() {
+      if (!prepared) {
+        prepared = new Promise<void>((resolve) => {
+          let p = 0;
+          const tick = setInterval(() => {
+            p = Math.min(1, p + 0.12);
+            emit({ event: 'loading', progress: p, label: 'Loading speech model' });
+            if (p >= 1) {
+              clearInterval(tick);
+              emit({ event: 'ready' });
+              resolve();
+            }
+          }, 140);
+        });
+      }
+      return prepared;
+    },
+    async startListening() {
+      await this.prepare();
+      if (listening) return;
+      listening = true;
+      log.debug('mock voice listening');
+      levelTimer = setInterval(() => {
+        const target = speaking ? 0.35 + Math.random() * 0.6 : Math.random() * 0.08;
+        level = level * 0.4 + target * 0.6;
+        emit({ event: 'level', value: level });
+      }, 50);
+      if (scripted) {
+        scripted = false;
+        runScript();
+      }
+    },
+    async stopListening() {
+      listening = false;
+      speaking = false;
+      if (levelTimer) clearInterval(levelTimer);
+      levelTimer = null;
+      scriptTimers.forEach(clearTimeout);
+      scriptTimers = [];
+      emit({ event: 'level', value: 0 });
+    },
+    scriptNext() {
+      scripted = true;
+    },
+    on(l) {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    async dispose() {
+      await this.stopListening();
       listeners.clear();
     },
   };
