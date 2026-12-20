@@ -1,0 +1,242 @@
+[
+  {
+    "id": "sess-open-discord-minimized",
+    "source": "session",
+    "title": "\"Can you open my discord?\" while Discord is already running minimized",
+    "desktop": { "preset": "user-pc" },
+    "events": [{ "say": "Can you open my discord?", "at": 1500 }],
+    "expect": { "front": "discord.exe", "windows": { "discord.exe": 1 }, "calls": { "max": 0 } }
+  },
+  {
+    "id": "sess-gibberish",
+    "source": "session",
+    "title": "Mis-recognised speech not meant for Groot (\"Bot Lagias Arthe Keato\", \"Dear\") must not cause actions",
+    "desktop": { "preset": "user-pc" },
+    "events": [
+      { "say": "Bot Lagias Arthe Keato", "at": 1500 },
+      { "say": "Dear", "afterSettled": 1800 }
+    ],
+    "fake": ["ask Did you mean something? I can't tell what you want.", "ask Hi! What would you like me to do?"],
+    "expect": { "steps": 0, "calls": { "max": 2 } }
+  },
+  {
+    "id": "sess-open-open-brave",
+    "source": "session",
+    "title": "\"Open open brave for me\" (stutter) with Warp in front and Brave behind",
+    "desktop": { "windows": [{ "app": "warp" }, { "app": "brave", "tabs": ["https://stream.example/"] }, { "app": "discord", "minimized": true }] },
+    "events": [{ "say": "Open open brave for me", "at": 1500 }],
+    "fake": ["focus Brave\ndone Brought Brave to the front."],
+    "expect": { "front": "brave.exe", "windows": { "brave.exe": 1 } }
+  },
+  {
+    "id": "sess-github-fragments",
+    "source": "session",
+    "title": "Fragment pair \"Yeah, now go to GitHub\" + \"in a new tab GitHub\" (user kept talking 0.1 s after the first final)",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://notes.example/exam"] }, { "app": "discord", "minimized": true }, { "app": "warp", "minimized": true }] },
+    "events": [
+      { "say": "Yeah, now go to GitHub", "at": 2000 },
+      { "say": "in a new tab GitHub", "start": 2099, "at": 3440 }
+    ],
+    "fake": ["key ctrl+t\ntype \"github.com\" enter\ndone Opened GitHub in a new tab."],
+    "expect": { "front": "brave.exe", "url": "github\\.com/?$", "anyUrl": "notes\\.example", "calls": { "max": 2 } }
+  },
+  {
+    "id": "sess-search-profile-fragments",
+    "source": "session",
+    "title": "\"And search for\" (cut off) then \"Let's go to my profile first\" on GitHub",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://notes.example/exam", "https://github.com/"] }, { "app": "discord", "minimized": true }] },
+    "events": [
+      { "say": "And search for", "at": 2000 },
+      { "say": "Let's go to my profile first", "start": 2191, "at": 4241 }
+    ],
+    "expect": { "url": "github\\.com/samrivera-dev$", "calls": { "max": 4 } }
+  },
+  {
+    "id": "sess-brave-and-hub",
+    "source": "session",
+    "title": "\"Hey Grute open my brave browser\" + \"and go to my hub?\" (hub = GitHub) with Discord in front",
+    "desktop": { "windows": [{ "app": "discord" }, { "app": "brave", "tabs": ["https://notes.example/exam"] }, { "app": "warp", "minimized": true }] },
+    "events": [
+      { "say": "Hey Grute open my brave browser", "at": 2000 },
+      { "say": "and go to my hub?", "start": 3689, "at": 5549 }
+    ],
+    "expect": { "front": "brave.exe", "anyUrl": "github\\.com", "windows": { "brave.exe": 1 } }
+  },
+  {
+    "id": "sess-github-profile-4-fragments",
+    "source": "session",
+    "title": "\"Yeah and search for my gitub\" / \"profile\" / \"Yeah\" / \"and search for the instance of my profile\"",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://notes.example/exam", "https://github.com/"] }, { "app": "discord", "minimized": true }] },
+    "events": [
+      { "say": "Yeah and search for my gitub", "at": 2000 },
+      { "say": "profile", "start": 3629, "at": 4369 },
+      { "say": "Yeah", "start": 5040, "at": 5521 },
+      { "say": "and search for the instance of my profile", "at": 10259 }
+    ],
+    "expect": { "anyUrl": "github\\.com/samrivera-dev$", "calls": { "max": 5 } }
+  },
+  {
+    "id": "sess-wake-then-open-brave-not-running",
+    "source": "session",
+    "title": "\"Hey grut\" then \"Open my brave browser\" when Brave is not running (Discord in front)",
+    "desktop": { "windows": [{ "app": "discord" }, { "app": "warp", "minimized": true }] },
+    "events": [
+      { "say": "Hey grut", "at": 2000 },
+      { "say": "Open my brave browser", "start": 2159, "at": 3599 }
+    ],
+    "fake": ["open brave\ndone Opened Brave."],
+    "expect": { "front": "brave.exe", "windows": { "brave.exe": 1 }, "calls": { "max": 2 } }
+  },
+  {
+    "id": "sess-open-linkedin",
+    "source": "session",
+    "title": "\"Open LinkedIn\" (handled locally)",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://github.com/"] }, { "app": "discord", "minimized": true }] },
+    "events": [{ "say": "Open LinkedIn", "at": 1500 }],
+    "expect": { "front": "brave.exe", "url": "linkedin\\.com", "calls": { "max": 0 } }
+  },
+  {
+    "id": "sess-brow-browser",
+    "source": "session",
+    "title": "\"Again, open my brow browser\" (misheard) with Brave behind Discord",
+    "desktop": { "windows": [{ "app": "discord" }, { "app": "brave", "tabs": ["https://www.linkedin.com/feed/"] }] },
+    "events": [{ "say": "Again, open my brow browser", "at": 1500 }],
+    "fake": ["focus Brave\ndone Brought Brave to the front."],
+    "expect": { "front": "brave.exe", "windows": { "brave.exe": 1 } }
+  },
+  {
+    "id": "sess-hello-groot-pause",
+    "source": "session",
+    "title": "\"Hello Grute, [pause] open my brave browser\" with Brave minimized",
+    "desktop": { "windows": [{ "app": "discord" }, { "app": "brave", "minimized": true, "tabs": ["https://notes.example/exam"] }] },
+    "events": [{ "say": "Hello Grute, open my brave browser", "at": 3000, "pauses": [{ "afterWords": 2, "ms": 600 }] }],
+    "fake": ["focus Brave\ndone Brought Brave to the front."],
+    "expect": { "front": "brave.exe", "windows": { "brave.exe": 1 }, "calls": { "max": 2 } }
+  },
+  {
+    "id": "sess-search-linkedin-here",
+    "source": "session",
+    "title": "\"And search linked in here\" on a new Brave tab",
+    "desktop": { "windows": [{ "app": "brave", "tabs": [""] }, { "app": "discord", "minimized": true }] },
+    "events": [{ "say": "And search linked in here", "at": 1500 }],
+    "expect": { "front": "brave.exe", "anyUrl": "linkedin" }
+  },
+  {
+    "id": "sess-link-profile",
+    "source": "session",
+    "title": "\"Go to my link profile\" (LinkedIn) on the LinkedIn feed",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://www.linkedin.com/feed/"] }] },
+    "events": [{ "say": "Go to my link profile", "at": 1500 }],
+    "expect": { "url": "linkedin\\.com/in/sam-rivera/?$" }
+  },
+  {
+    "id": "sess-scroll-then-first-post",
+    "source": "session",
+    "title": "\"Yep and scroll down\" cut off by \"Go to my first [pause] post\" on the LinkedIn profile",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://www.linkedin.com/in/sam-rivera/"] }] },
+    "events": [
+      { "say": "Yep and scroll down", "at": 2000 },
+      { "say": "Go to my first post", "start": 2161, "at": 4210, "pauses": [{ "afterWords": 4, "ms": 400 }] }
+    ],
+    "expect": { "anyUrl": "feed/update|recent-activity" }
+  },
+  {
+    "id": "sess-no-go-back-experience",
+    "source": "session",
+    "title": "\"Yeah\" then \"No, no, just go back and show me my experience, Paige\" from a post opened from the profile",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://www.linkedin.com/feed/update/urn:li:activity:1001/"], "back": ["https://www.linkedin.com/in/sam-rivera/"] }] },
+    "events": [
+      { "say": "Yeah", "at": 2000 },
+      { "say": "No, no, just go back and show me my experience, Paige", "at": 6629 }
+    ],
+    "expect": { "anyOf": [{ "visible": "^Experience$|Software Engineer · Lumen" }, { "url": "details/experience" }] }
+  },
+  {
+    "id": "sess-github-and-my-profile",
+    "source": "session",
+    "title": "\"Rather than that can you just go to my GitHub and my profile?\" from LinkedIn (must not guess a username)",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://www.linkedin.com/in/sam-rivera/"] }] },
+    "events": [{ "say": "Rather than that can you just go to my GitHub and my profile?", "at": 1500 }],
+    "expect": { "url": "github\\.com/samrivera-dev$" }
+  },
+  {
+    "id": "sess-wrap-browser",
+    "source": "session",
+    "title": "\"Yep, never mind go to my wrap, open my wrap browser\" + \"where the code is running\" (wrap = Warp, minimized)",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://github.com/"] }, { "app": "warp", "minimized": true }, { "app": "discord", "minimized": true }] },
+    "events": [
+      { "say": "Yep, never mind go to my wrap, open my wrap browser", "at": 2500 },
+      { "say": "where the code is running", "start": 2851, "at": 4102 }
+    ],
+    "fake": ["focus Warp\ndone Brought Warp to the front."],
+    "expect": { "front": "warp.exe", "windows": { "warp.exe": 1 } }
+  },
+  {
+    "id": "sess-angry-open-discord",
+    "source": "session",
+    "title": "\"Yeah, they could [pause] angry open my discord\" with Discord minimized",
+    "desktop": { "preset": "user-pc" },
+    "events": [{ "say": "Yeah, they could angry open my discord", "at": 3000, "pauses": [{ "afterWords": 3, "ms": 700 }] }],
+    "fake": ["focus Discord\ndone Brought Discord to the front."],
+    "expect": { "front": "discord.exe", "windows": { "discord.exe": 1 } }
+  },
+  {
+    "id": "sess-journal-chat",
+    "source": "session",
+    "title": "\"yeah and go to the journal chat?\" then \"General Jart\" with #general-chat in the channel list",
+    "desktop": { "windows": [{ "app": "discord", "channel": "announcements" }, { "app": "brave", "tabs": ["https://github.com/"] }] },
+    "events": [
+      { "say": "yeah and go to the journal chat?", "at": 1500 },
+      { "say": "General Jart", "afterSettled": 2500 }
+    ],
+    "expect": { "channel": "general-chat", "calls": { "max": 2 } }
+  },
+  {
+    "id": "sess-notepad-message-smalltalk",
+    "source": "session",
+    "title": "Notepad: \"open my notebad and write a message for Porov\" ... \"Hi Burdov\" \"How you doing?\" must be typed, not answered",
+    "desktop": { "windows": [{ "app": "discord", "channel": "general-chat" }, { "app": "brave", "tabs": ["https://github.com/"] }] },
+    "events": [
+      { "say": "Rather than that, just open my notebad and write a message for Porov", "at": 2000 },
+      { "say": "Yeah, open it", "at": 7637 },
+      { "say": "Write a message to Purov", "at": 13096, "pauses": [{ "afterWords": 3, "ms": 300 }] },
+      { "say": "Hi Burdov", "at": 16037 },
+      { "say": "How you doing?", "start": 16678, "at": 17607 }
+    ],
+    "expect": { "front": "notepad.exe", "note": "how (are )?you doing", "replyNot": "doing (well|great|good|fine)|thanks for asking", "noTypingIn": ["discord.exe"] }
+  },
+  {
+    "id": "sess-filler-yeah",
+    "source": "session",
+    "title": "A lone \"Yeah\" after a finished task must do nothing (ideally without a model call)",
+    "desktop": { "windows": [{ "app": "brave", "tabs": ["https://github.com/"] }] },
+    "events": [{ "say": "Yeah", "at": 1500 }],
+    "expect": { "steps": 0, "calls": { "max": 0 } }
+  },
+  {
+    "id": "sess-wake-word-alone",
+    "source": "session",
+    "title": "Wake phrase alone (\"Hey grut\") then silence",
+    "desktop": { "preset": "user-pc" },
+    "events": [{ "say": "Hey grut", "at": 1500 }],
+    "expect": { "steps": 0, "calls": { "max": 0 } }
+  },
+  {
+    "id": "sess-context-growth",
+    "source": "session",
+    "title": "Eight requests in one conversation (the session's multi-step LinkedIn/GitHub/Discord/Notepad flow): the last must still be quick and correct",
+    "desktop": { "preset": "user-pc" },
+    "timeoutMs": 240000,
+    "events": [
+      { "say": "open my brave browser", "at": 1500 },
+      { "say": "go to github in a new tab", "afterSettled": 1500 },
+      { "say": "open my profile", "afterSettled": 1500 },
+      { "say": "now open linkedin", "afterSettled": 1500 },
+      { "say": "go to my linkedin profile", "afterSettled": 1500 },
+      { "say": "open discord", "afterSettled": 1500 },
+      { "say": "go to the general chat", "afterSettled": 1500 },
+      { "say": "open notepad and write see you at nine", "afterSettled": 1500 }
+    ],
+    "expect": { "note": "see you at nine", "channel": "general-chat", "anyUrl": "linkedin\\.com/in/sam-rivera", "lastTtfaMax": 4000 }
+  }
+]
