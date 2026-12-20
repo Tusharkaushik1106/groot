@@ -1,0 +1,56 @@
+[
+  {
+    "id": "paint-save-as", "category": "followup", "mustLook": true,
+    "request": "save this picture as sketch.png in Pictures",
+    "snapshot": "real-paint",
+    "expect": { "firstAct": { "op": "key|click", "chord": "^ctrl\\+(shift\\+)?s$" }, "end": "check|look" }
+  },
+  {
+    "id": "search-open-first", "category": "followup", "mustLook": true,
+    "request": "find the best pizza place in Pune on the web and open the top result",
+    "snapshot": "syn-article-long",
+    "expect": {
+      "anyOf": [{ "firstAct": { "op": "open", "target": "pizza" } }, { "seq": [{ "op": "write", "text": "pizza" }] }],
+      "none": [{ "op": "click", "name": "pizza" }],
+      "end": "check|look"
+    }
+  },
+  {
+    "id": "fonts-count", "category": "followup", "mustLook": true,
+    "request": "open the Fonts folder and tell me how many fonts there are",
+    "snapshot": "syn-explorer-windows",
+    "expect": {
+      "anyOf": [{ "firstAct": { "op": "click", "name": "^Fonts$" } }, { "firstAct": { "op": "open", "target": "fonts" } }],
+      "end": "check|look"
+    }
+  },
+  {
+    "id": "paint-file-menu", "category": "followup", "mustLook": true,
+    "request": "what options are in Paint's File menu?",
+    "snapshot": "real-paint",
+    "expect": { "anyOf": [{ "firstAct": { "op": "click", "name": "^File$" } }, { "firstAct": { "op": "key", "chord": "^alt\\+f$" } }], "end": "check|look" }
+  },
+  {
+    "id": "scroll-comments", "category": "scroll", "mustLook": true,
+    "request": "scroll down to the comments",
+    "snapshot": "syn-article-long",
+    "expect": {
+      "anyOf": [{ "firstAct": { "op": "scroll", "dir": "down" } }, { "firstAct": { "op": "key", "chord": "pagedown|end" } }],
+      "end": "check|look"
+    }
+  },
+  {
+    "id": "truncated-open-file", "category": "scroll", "mustLook": false,
+    "request": "open zz-report-2035.pdf from this folder",
+    "snapshot": "syn-explorer-long",
+    "expect": {
+      "anyOf": [
+        { "seq": [{ "op": "open", "target": "zz-report-2035\\.pdf" }] },
+        { "seq": [{ "op": "write", "name": "Search", "text": "zz" }], "end": "check|look" },
+        { "seq": [{ "op": "scroll", "dir": "down" }], "end": "check|look" },
+        { "seq": [{ "op": "key", "chord": "end" }], "end": "check|look" }
+      ],
+      "none": [{ "op": "click", "name": "report" }]
+    }
+  }
+]
