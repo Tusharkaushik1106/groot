@@ -25,6 +25,7 @@ export interface TrayHandlers {
   stop(): void;
   clear(): void;
   settings(): void;
+  guide(): void;
   quit(): void;
   review(): Settings['review'];
   setPermission(p: Permission): void;
@@ -51,6 +52,7 @@ export function createTray(iconPath: string, h: TrayHandlers): GrootTray {
         ...permissionMenuItems(h.review(), h.setPermission),
         { type: 'separator' },
         { label: 'Settings', click: h.settings },
+        { label: 'Setup guide…', click: h.guide },
         { type: 'separator' },
         { label: 'Quit Groot', click: h.quit },
       ]),

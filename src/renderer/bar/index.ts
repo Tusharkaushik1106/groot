@@ -36,7 +36,6 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let state: BarState | null = null;
 let captions: Settings['captions'] = 'minimal';
 let typerOpen = false;
-let speaking = false;
 let orbX = WIN_W / 2;
 
 function setData(el: HTMLElement, key: string, value: string): void {
@@ -87,7 +86,6 @@ function wanted(): string {
   if (!s) return 'idle';
   const quiet = s.phase === 'idle' || s.phase === 'done' || s.phase === 'error';
   if (quiet && s.voiceLoading != null) return 'loading';
-  if (quiet && speaking) return 'speaking';
   switch (s.phase) {
     case 'listening':
       return 'listening';
@@ -165,35 +163,6 @@ function sync(): void {
   show(wanted());
 }
 
-/* ------------------------------------------------------------------ microphone level -> artwork */
-let target = 0;
-let level = 0;
-let levelRaf = 0;
-function levelFrame(): void {
-  levelRaf = 0;
-  level += (target - level) * (target > level ? 0.55 : 0.18);
-  const phase = state?.phase;
-  const listening = phase === 'listening';
-  const micOpen = !!state?.micOn && (phase === 'idle' || phase === 'done');
-  if (!listening && !micOpen) {
-    art.style.removeProperty('--swell');
-    art.style.removeProperty('--lift');
-    level = 0;
-    return;
-  }
-  const v = Math.min(1, Math.sqrt(level) * 1.2);
-  if (rm()) {
-    art.style.opacity = (0.7 + 0.3 * v).toFixed(3);
-  } else {
-    art.style.setProperty('--swell', (1 + (listening ? 0.12 : 0.04) * v).toFixed(3));
-    art.style.setProperty('--lift', (1 + (listening ? 0.4 : 0.15) * v).toFixed(3));
-  }
-  if (Math.abs(target - level) > 0.004 || target > 0.01) levelRaf = requestAnimationFrame(levelFrame);
-}
-groot.onLevel((v) => {
-  target = Math.max(0, Math.min(1, v));
-  if (!levelRaf) levelRaf = requestAnimationFrame(levelFrame);
-});
 
 /* ------------------------------------------------------------------ caption bubble */
 type Kind = 'none' | 'confirm' | 'reply' | 'error' | 'live';
@@ -261,15 +230,11 @@ function render(s: BarState): void {
     ? s.phase === 'paused'
       ? 'Paused. Click to resume. Right-click to stop.'
       : 'Working. Click to stop.'
-    : s.micOn
-      ? 'Listening. Click to stop listening. Double-click to type.'
-      : 'Click to talk. Double-click to type. Right-click for more.';
+    : 'Click to type a request. Right-click for more.';
 
   if (prev?.phase !== s.phase && s.phase === 'done') playOnce('done');
   else if (prev?.phase !== s.phase && s.phase === 'error') playOnce('error');
   else sync();
-
-  if (!levelRaf && (s.micOn || s.phase === 'listening' || prev?.micOn || prev?.phase === 'listening')) levelRaf = requestAnimationFrame(levelFrame);
   renderCaption(s);
 }
 
@@ -305,7 +270,6 @@ bubble.addEventListener('mouseleave', () => (hovering = false));
 
 /* ------------------------------------------------------------------ orb: click / double-click / drag along the top / right-click */
 let drag: { x: number; dx: number; raf: number; started: boolean } | null = null;
-let clickTimer = 0;
 let suppressClick = false;
 
 orb.addEventListener('pointerdown', (e) => {
@@ -351,17 +315,13 @@ orb.addEventListener('click', () => {
     suppressClick = false;
     return;
   }
-  // Wait out the double-click window so a double-click does not also toggle the mic.
-  clearTimeout(clickTimer);
-  clickTimer = window.setTimeout(() => groot.orbClick(), 230);
-});
-orb.addEventListener('dblclick', () => {
-  clearTimeout(clickTimer);
-  openTyper();
+  // While a task runs a click stops it (main decides); otherwise it opens or closes the text field.
+  if (state && RUNNING.has(state.phase)) groot.orbClick();
+  else if (typerOpen) closeTyper(true);
+  else openTyper();
 });
 orb.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  clearTimeout(clickTimer);
   groot.menu();
 });
 
@@ -449,10 +409,6 @@ setData(stage, 'rm', rm() ? '1' : '0');
 groot.onLayout((l) => {
   orbX = l.orbX;
   stage.style.setProperty('--orbx', `${orbX}px`);
-});
-groot.onSpeaking((on) => {
-  speaking = on;
-  sync();
 });
 groot.onPlay((name) => {
   if (motion) playOnce(name);

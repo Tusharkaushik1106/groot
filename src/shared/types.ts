@@ -317,8 +317,8 @@ export type VoiceEvent =
   | { event: 'speechStart' }
   /**
    * Live transcript of the utterance in progress (replaces the previous partial). `stableChars`, when
-   * present, is the number of leading characters of `text` that are frozen: later partials and the final
-   * of this utterance will start with exactly those characters. The agent may act on a frozen clause
+   * present, is the number of leading characters of `text` that are frozen: later partials of this
+   * utterance start with exactly those characters. The final normally does too, but may revise them. The agent may act on a frozen clause
    * while the user is still speaking.
    */
   | { event: 'partial'; text: string; stableChars?: number }
@@ -550,8 +550,8 @@ export const DEFAULT_SETTINGS: Settings = {
   review: 'risky',
   actionPace: 'instant',
   vision: 'auto',
-  voiceEnabled: true,
-  autoListen: true,
+  voiceEnabled: false,
+  autoListen: false,
   speakReplies: false,
   language: 'auto',
   customInstructions: '',
