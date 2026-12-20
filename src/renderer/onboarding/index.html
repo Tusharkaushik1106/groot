@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; script-src 'self'" />
+    <title>Welcome to Groot</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="titlebar">
+      <img class="mark" src="../../assets/motion/bloom.svg" alt="" />
+      <span>Welcome to Groot</span>
+    </header>
+    <nav class="steps" aria-label="Setup steps"><ol id="steps"></ol></nav>
+    <main id="page" class="page" aria-live="polite" aria-busy="true"></main>
+    <footer class="bar">
+      <span id="where" class="where"></span>
+      <button id="back" type="button" class="btn">Back</button>
+      <button id="next" type="button" class="btn primary">Continue</button>
+    </footer>
+    <script src="index.js"></script>
+  </body>
+</html>
