@@ -16,6 +16,8 @@ for you, running on your own Claude or Codex subscription.
 ![Models](https://img.shields.io/badge/models-Claude%20%7C%20Codex-D97757?style=flat-square)
 ![Status](https://img.shields.io/badge/status-early%20preview-F59E0B?style=flat-square)
 
+### [⬇ Download Groot for Windows](https://github.com/Tusharkaushik1106/groot/releases/latest)
+
 `ai-agent` · `desktop-automation` · `computer-use` · `windows` · `electron` · `ui-automation` · `claude` · `codex`
 
 </div>
@@ -115,7 +117,13 @@ between modules lives in [`src/shared/types.ts`](src/shared/types.ts).
 No .NET SDK or C++ toolchain is needed. The native helper is compiled with the
 C# compiler that ships with Windows.
 
-## Getting started
+## Download
+
+Get `Groot-win32-x64.zip` from the [Releases page](https://github.com/Tusharkaushik1106/groot/releases), unzip it and run `Groot.exe`. The setup guide does the rest.
+
+Windows shows a "Windows protected your PC" message because the app is not code-signed yet. Choose **More info → Run anyway**.
+
+## Building from source
 
 ```powershell
 git clone https://github.com/Tusharkaushik1106/groot.git
