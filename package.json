@@ -1,0 +1,25 @@
+{
+  "name": "groot",
+  "productName": "Groot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Groot - a fast voice and text desktop agent for Windows, powered by your own Claude or Codex subscription.",
+  "main": "dist/main.js",
+  "scripts": {
+    "build:helper": "powershell -NoProfile -ExecutionPolicy Bypass -File helper/build.ps1",
+    "build:app": "node build.mjs",
+    "build": "npm run build:helper && npm run build:app",
+    "typecheck": "tsc --noEmit",
+    "start": "npm run build:app && electron .",
+    "dev": "node build.mjs --watch"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "sherpa-onnx-node": "2.0.4"
+  }
+}
