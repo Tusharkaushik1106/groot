@@ -7,7 +7,6 @@ export const UI = {
   // orb (renderer dir "bar")
   barGetState: 'ui:bar:getState', // invoke () => BarState
   barGetSettings: 'ui:bar:getSettings', // invoke () => Settings
-  barLevel: 'ui:bar:level', // main -> orb (mic level 0..1)
   barLayout: 'ui:bar:layout', // main -> orb (OrbLayout)
   barOpenTyper: 'ui:bar:openTyper', // main -> orb: slide out the text input (it then asks for focus)
   barRequestFocus: 'ui:bar:requestFocus', // orb -> main: the text input needs keyboard focus
@@ -18,7 +17,6 @@ export const UI = {
   barEscape: 'ui:bar:escape', // orb -> main: Esc pressed while focused and a task runs (twice in 1 s = stop)
   barDismiss: 'ui:bar:dismiss', // orb -> main: user dismissed a shell-level notice
   barMotion: 'ui:bar:motion', // invoke () => MotionSet (all artwork, preloaded once at startup)
-  barSpeaking: 'ui:bar:speaking', // main -> orb (boolean): Groot is reading a reply aloud
   barPlay: 'ui:bar:play', // main -> orb ('appear' | 'disappear')
   barVisual: 'ui:bar:visual', // orb -> main (state name): the artwork just changed (dev snapshots)
   // overlay

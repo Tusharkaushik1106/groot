@@ -219,9 +219,8 @@ function keyFromCode(code: string): string | null {
 }
 const pretty = (acc: string) => (acc ? acc.replace(/Control/g, 'Ctrl').replace(/Super/g, 'Win').replace(/\+/g, ' + ') : 'Not set');
 
-function hotkeyRow(which: 'toggle' | 'pushToTalk', label: string, help: string): HTMLElement {
+function hotkeyRow(which: 'toggle', label: string, help: string): HTMLElement {
   const cap = h('button', { type: 'button', class: 'keycap' }, pretty(s.hotkeys[which]));
-  const clear = which === 'pushToTalk' ? h('button', { type: 'button', class: 'btn small' }, 'Turn off') : null;
   const msg = h('div', { class: 'msg', role: 'status' });
   let capturing = false;
 
@@ -248,12 +247,6 @@ function hotkeyRow(which: 'toggle' | 'pushToTalk', label: string, help: string):
       return;
     }
     const acc = [...mods, key].join('+');
-    const other = which === 'toggle' ? s.hotkeys.pushToTalk : s.hotkeys.toggle;
-    if (acc === other) {
-      msg.dataset.kind = 'bad';
-      msg.textContent = 'That combination is already used by the other Groot shortcut.';
-      return;
-    }
     const r = await groot.testHotkey(acc);
     if (!r.ok) {
       msg.dataset.kind = 'bad';
@@ -276,39 +269,10 @@ function hotkeyRow(which: 'toggle' | 'pushToTalk', label: string, help: string):
     window.addEventListener('keydown', onKey, true);
   });
   cap.addEventListener('blur', stop);
-  clear?.addEventListener('click', async () => {
-    await save({ hotkeys: { ...s.hotkeys, pushToTalk: '' } });
-    cap.textContent = pretty('');
-    msg.dataset.kind = 'ok';
-    msg.textContent = 'Talk shortcut turned off.';
-  });
-  return h('div', { class: 'row' }, labelBlock(label, help), h('div', { class: 'keys' }, clear, cap), msg);
+  return h('div', { class: 'row' }, labelBlock(label, help), h('div', { class: 'keys' }, cap), msg);
 }
 
 /* ------------------------------------------------------------------ page */
-const LANGS: [string, string][] = [
-  ['auto', 'Detect automatically'],
-  ['en-US', 'English (US)'],
-  ['en-GB', 'English (UK)'],
-  ['en-IN', 'English (India)'],
-  ['hi-IN', 'Hindi'],
-  ['es-ES', 'Spanish'],
-  ['fr-FR', 'French'],
-  ['de-DE', 'German'],
-  ['pt-BR', 'Portuguese (Brazil)'],
-  ['ja-JP', 'Japanese'],
-  ['zh-CN', 'Chinese (Simplified)'],
-];
-
-function languageRow(): HTMLElement {
-  const sel = h('select', { 'aria-label': 'Language' });
-  for (const [v, l] of LANGS) sel.append(h('option', { value: v }, l));
-  if (!LANGS.some(([v]) => v === s.language)) sel.append(h('option', { value: s.language }, s.language));
-  sel.value = s.language;
-  sel.addEventListener('change', () => void save({ language: sel.value }));
-  return h('div', { class: 'row' }, labelBlock('Language you speak', 'Automatic works for most people. Pick one if Groot mishears you.'), sel);
-}
-
 function instructionsRow(): HTMLElement {
   const ta = h('textarea', { placeholder: 'For example: I use Firefox, not Edge. Keep replies to one sentence.', 'aria-label': 'Custom instructions' });
   ta.value = s.customInstructions;
@@ -384,33 +348,6 @@ function permissionRow(): HTMLElement {
   return h('div', { class: 'row stack' }, labelBlock('Permissions', 'Choose whether Groot stops to ask before actions that cannot be undone.'), group);
 }
 
-/** "My words": names and terms the speech recogniser should expect. Comma or newline separated; main validates. */
-function vocabularyRow(): HTMLElement {
-  const ta = h('textarea', { placeholder: 'For example: Kartik, Priya, Project Atlas, #design-review', 'aria-label': 'My words', rows: '3' });
-  ta.value = s.vocabulary.join(', ');
-  let t = 0;
-  const parse = (v: string) => v.split(/[,\n]/).map((w) => w.trim()).filter(Boolean);
-  const flush = () => {
-    clearTimeout(t);
-    const next = parse(ta.value);
-    if (JSON.stringify(next) !== JSON.stringify(s.vocabulary)) void save({ vocabulary: next });
-  };
-  ta.addEventListener('input', () => {
-    clearTimeout(t);
-    t = window.setTimeout(flush, 700);
-  });
-  ta.addEventListener('blur', () => {
-    flush();
-    ta.value = s.vocabulary.join(', '); // show what was kept (trimmed, de-duplicated)
-  });
-  return h(
-    'div',
-    { class: 'row stack' },
-    labelBlock('My words', 'Names and words Groot should recognise when you say them: people, projects, channels.'),
-    ta,
-  );
-}
-
 function recipesRow(): HTMLElement {
   const row = toggle('recipes', 'Remember how I did repeated tasks', 'Repeats run instantly without the AI model.');
   const forget = h('button', { type: 'button', class: 'btn small' }, 'Forget remembered tasks');
@@ -464,31 +401,18 @@ async function renderPage(): Promise<void> {
       'section',
       {},
       h('h2', {}, 'Speed'),
-      toggle('speculate', 'Start thinking before I finish speaking', 'Responds sooner; uses a little more of your plan.'),
-      toggle('eager', "Start acting while I'm still speaking", 'Groot begins on the first part of a long request before you finish. Risky steps still wait until you stop.'),
       recipesRow(),
-    ),
-    h(
-      'section',
-      {},
-      h('h2', {}, 'Voice'),
-      toggle('voiceEnabled', 'Talk to Groot', 'Uses your microphone. Speech is turned into text on this PC.'),
-      toggle('autoListen', 'Listen as soon as Groot opens', 'Start speaking right after the shortcut; no click needed.'),
-      toggle('speakReplies', 'Read replies aloud', 'Groot says its answers with a Windows voice.'),
-      languageRow(),
-      vocabularyRow(),
     ),
     h('section', {}, h('h2', {}, 'Your preferences'), instructionsRow()),
     h(
       'section',
       {},
       h('h2', {}, 'Shortcuts'),
-      hotkeyRow('toggle', 'Show or hide the Groot logo', 'Works from any app. Click the box, then press the new keys.'),
-      hotkeyRow('pushToTalk', 'Talk', 'Starts listening; it stops when you stop speaking. Clicking the logo does the same.'),
+      hotkeyRow('toggle', 'Show or hide Groot', 'Opens Groot ready to type, from any app; press again to hide. Click the box, then press the new keys.'),
       h(
         'div',
         { class: 'row' },
-        labelBlock('Type a request', 'Opens a text box next to the logo. You can also double-click the logo.'),
+        labelBlock('Type a request', 'Opens the text box under the logo. Clicking the logo does the same.'),
         h('span', { class: 'keycap fixed' }, 'Ctrl + Alt + T'),
       ),
       h(
