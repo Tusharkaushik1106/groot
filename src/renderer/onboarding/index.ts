@@ -90,7 +90,7 @@ function welcome(): HTMLElement {
     { class: 'inner hero' },
     h('img', { class: 'logo', src: `${ART}states/idle.svg`, alt: 'Groot logo' }),
     h('h1', { tabindex: '-1' }, 'Meet Groot'),
-    h('p', { class: 'lede' }, 'Type what you want done on your PC, and Groot does it for you with real clicks and keystrokes.'),
+    h('p', { class: 'lede' }, 'Say or type what you want done on your PC, and Groot does it for you with real clicks and keystrokes.'),
     h('p', { class: 'fine' }, 'Setup takes about a minute.'),
   );
 }
@@ -261,16 +261,17 @@ function howTo(): HTMLElement {
     'div',
     { class: 'inner' },
     h('h1', { tabindex: '-1' }, 'How to use it'),
-    h('p', { class: 'lede howto-lede' }, 'Groot stays out of the way as a small logo at the top of your screen.'),
+    h('p', { class: 'lede howto-lede' }, 'Groot sits as a small logo at the top of your screen. Talking to it is the quickest way.'),
     h(
       'dl',
       { class: 'howto' },
-      ...row(keys(toggle), 'Show or hide Groot', 'Opens the text field so you can type a request.'),
-      ...row([h('kbd', {}, 'Enter')], 'Send a request', 'Type what you want done, for example “rename this file to notes”, and press Enter.'),
-      ...row([...keys('Control+Alt+Period'), h('span', { class: 'or' }, 'or'), h('kbd', {}, 'Esc'), h('kbd', {}, 'Esc')], 'Stop a task', 'Press Esc twice quickly to stop whatever Groot is doing.'),
-      ...row([h('span', { class: 'tag' }, 'Mouse or keyboard')], 'Take over any time', 'Moving the mouse or typing pauses Groot until you let it carry on.'),
-      ...row([h('span', { class: 'tag' }, 'Right-click the logo')], 'Menu', 'Right-click the logo for Settings, this guide and Quit.'),
+      ...row([h('span', { class: 'tag' }, 'Click the logo')], 'Speak a request', 'Click to start or stop listening, then just talk. Groot gets going before you finish.'),
+      ...row(keys('Control+Alt+T'), 'Type instead', 'Or double-click the logo. Type your request and press Enter.'),
+      ...row(keys(toggle), 'Show or hide Groot', 'Puts the logo away, or brings it back.'),
+      ...row([...keys('Control+Alt+Period'), h('span', { class: 'or' }, 'or'), h('kbd', {}, 'Esc'), h('kbd', {}, 'Esc')], 'Stop or pause', 'Stops the task. Moving the mouse or typing just pauses it.'),
+      ...row([h('span', { class: 'tag' }, 'Right-click the logo')], 'Menu', 'Settings, this guide and Quit.'),
     ),
+    h('p', { class: 'privacy' }, 'Speech is recognised on this PC; audio is never uploaded. The speech model (about 470 MB) downloads once, on first use.'),
   );
 }
 
@@ -300,7 +301,7 @@ function done(): HTMLElement {
   });
   if (!canTry) {
     tryBtn.disabled = true;
-    msg.textContent = 'After you finish, press your shortcut and type this request.';
+    msg.textContent = 'After you finish, click the logo and say this, or press Ctrl+Alt+T and type it.';
   }
   const who = CLI_INFO[s.backend]?.name ?? 'your assistant';
   return h(
@@ -311,7 +312,7 @@ function done(): HTMLElement {
       'div',
       {},
       h('h1', { tabindex: '-1' }, 'You’re set'),
-      h('p', { class: 'lede' }, 'Try a first request. Groot opens it right away; you can watch or keep working.'),
+      h('p', { class: 'lede' }, 'Try a first request here, or click the logo at the top of your screen and say it.'),
       h('div', { class: 'tryrow' }, input, tryBtn),
       msg,
       h(

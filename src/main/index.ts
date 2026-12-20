@@ -1,13 +1,13 @@
 /**
  * Groot main process: composition root.
  *
- * Wires settings, native helper, agent, the logo / overlay / settings / onboarding windows,
+ * Wires settings, native helper, agent, voice, the bar / overlay / settings windows,
  * global hotkeys and the tray. Startup is ordered for first paint: the bar window is
  * created first (its renderer loads in parallel with everything else), the helper is
  * spawned right after, and overlays / tray / hotkeys are set up once the bar is shown.
  *
  * Env flags (dev):
- *   GROOT_MOCK=1          scripted fake agent (src/main/windows/mock.ts)
+ *   GROOT_MOCK=1          scripted fake agent + voice (src/main/windows/mock.ts)
  *   GROOT_ONBOARDING=1    show the first-run setup guide even if already onboarded (also in mock mode)
  *   GROOT_NO_PROTECT=1    do not exclude Groot's windows from screen capture (for screenshots)
  *   GROOT_MOCK_AUTORUN=x  mock mode: submit request "x" shortly after startup ("a|b": several, 3 s apart; "tour": every orb state)
@@ -34,10 +34,13 @@ import {
   type OverlayCmd,
   type Phase,
   type Settings,
+  type VoiceEngine,
+  type VoiceEvent,
 } from '../shared/types';
 import { createHelperClient } from './helper/client';
 import { createBackend } from './backends/index';
 import { createAgent } from './agent/index';
+import { createVoiceEngine } from './voice/index';
 import { showOnboarding } from './windows/onboarding';
 import { createSettingsStore, type SettingsStore } from './settings';
 import { createLogger, type RootLogger } from './windows/logger';
@@ -45,7 +48,7 @@ import { createBarWindow, type BarWindow } from './windows/bar';
 import { createOverlays, type Overlays } from './windows/overlay';
 import { createSettingsWindow, type SettingsWindow } from './windows/settingsWindow';
 import { createTray, permissionMenuItems, type Permission } from './windows/tray';
-import { createMockAgent, type MockAgent } from './windows/mock';
+import { createMockAgent, createMockVoice, type MockAgent, type MockVoice } from './windows/mock';
 import { STOP_HOTKEY, TYPE_HOTKEY, UI, type MotionSet } from './windows/channels';
 
 const t0 = performance.now();
@@ -189,14 +192,16 @@ function main(): void {
   }
 
   /* ---------------- bar state composition ---------------- */
+  let voice: VoiceEngine | null = null;
+  let voiceOff: (() => void) | null = null;
+  let voiceLoading: number | undefined;
   let notice: string | null = null; // shell-level problem shown while the agent is idle
   let lastPhase: Phase = agent.getState().phase;
   let pointerHideTimer: NodeJS.Timeout | null = null;
 
   function composeBar(): BarState {
     const s = agent.getState();
-    // Groot has no voice: never a microphone, never a voice-model download.
-    const out: BarState = { ...s, micOn: false, voiceLoading: undefined };
+    const out: BarState = { ...s, micOn: !!voice?.listening, voiceLoading };
     if (notice && (s.phase === 'idle' || s.phase === 'done')) {
       out.phase = 'error';
       out.error = notice;
@@ -259,6 +264,14 @@ function main(): void {
     }, delay);
   }
 
+  /** Groot is reading a reply aloud: from helper.speak() until the helper's speechDone (with a length-based backstop). */
+  let speakingTimer: NodeJS.Timeout | null = null;
+  function setSpeaking(on: boolean, text = ''): void {
+    if (speakingTimer) clearTimeout(speakingTimer);
+    speakingTimer = on ? setTimeout(() => setSpeaking(false), Math.min(30000, 1500 + text.length * 80)) : null;
+    bar.send(UI.barSpeaking, on);
+  }
+
   /** One-click permission switch from the tray / right-click menu. Applies at once (store -> agent.applySettings). */
   function setPermission(p: Permission): void {
     if (store.get().review !== p) store.set({ review: p });
@@ -315,8 +328,11 @@ function main(): void {
       pushBar();
     } else if (e.event === 'overlay') {
       forwardOverlay(e.cmd);
+    } else if (e.event === 'hints') {
+      agentHints = Array.isArray(e.phrases) ? e.phrases : [];
+      pushHints();
     }
-    // 'speak' and 'hints' are ignored: Groot has no voice (it never speaks or listens).
+    // 'speak' is ignored on purpose: Groot never talks back (no text-to-speech), whatever the agent sends.
   });
 
   /* ---------------- helper events ---------------- */
@@ -335,6 +351,8 @@ function main(): void {
       if (w && w.pid !== process.pid && !ownHwnds.has(w.hwnd)) lastExternalFg = w.hwnd;
     } else if (e.event === 'userInput') {
       if (e.kind === 'key' && (e as { key?: string }).key === 'esc') onEscPress('helper');
+    } else if (e.event === 'speechDone') {
+      setSpeaking(false);
     } else if (e.event === 'exit') {
       helperUp = false;
       (quitting ? log.info : log.warn)('helper exited', e.code);
@@ -360,6 +378,107 @@ function main(): void {
     const r = await withTimeout(helper.act([{ t: 'focusWindow', hwnd: lastExternalFg }]), 600, 'focusWindow');
     log.debug('focus hand-back via helper', { hwnd: lastExternalFg, ok: r[0]?.ok, detail: r[0]?.detail ?? r[0]?.error });
     return !!r[0]?.ok;
+  }
+
+  /* ---------------- voice ---------------- */
+  /** Speech hints = what the agent expects next + the user's own words (Settings > My words), always. */
+  let agentHints: string[] = [];
+  function pushHints(): void {
+    const v = voice;
+    if (!v?.setHints) return;
+    const seen = new Set<string>();
+    const all: string[] = [];
+    for (const p of [...agentHints, ...store.get().vocabulary]) {
+      const key = typeof p === 'string' ? p.trim().toLowerCase() : '';
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      all.push(p.trim());
+    }
+    try {
+      v.setHints(all);
+    } catch (err) {
+      log.warn('voice.setHints failed', errMsg(err));
+    }
+  }
+  function onVoice(e: VoiceEvent): void {
+    switch (e.event) {
+      case 'ready':
+        voiceLoading = undefined;
+        log.info('voice ready');
+        pushBar();
+        break;
+      case 'loading':
+        voiceLoading = e.progress >= 1 ? undefined : Math.max(0, e.progress);
+        pushBar();
+        break;
+      case 'speechStart':
+        agent.speechStarted();
+        break;
+      case 'partial':
+        agent.speechPartial(e.text, e.stableChars);
+        break;
+      case 'tentative':
+        if (store.get().speculate) agent.speechTentative?.(e.text);
+        break;
+      case 'final':
+        log.info('voice final', { ms: e.ms, chars: e.text.length });
+        if (e.text.trim()) agent.submit(e.text.trim(), 'voice');
+        else agent.speechDiscarded();
+        break;
+      case 'discard':
+        agent.speechDiscarded();
+        break;
+      case 'level':
+        bar.send(UI.barLevel, e.value);
+        break;
+      case 'error':
+        log.warn('voice error', e.message);
+        notice = `Voice input stopped: ${e.message}`;
+        pushBar();
+        break;
+    }
+  }
+  function setupVoice(): void {
+    if (voice) {
+      voiceOff?.();
+      const old = voice;
+      voice = null;
+      void old.dispose().catch((err) => log.warn('voice dispose failed', errMsg(err)));
+    }
+    voiceLoading = undefined;
+    const s = store.get();
+    if (!s.voiceEnabled) return pushBar();
+    try {
+      voice = MOCK
+        ? createMockVoice(log.child('mock-voice'))
+        : createVoiceEngine({ userDataDir: userData, language: s.language, log: log.child('voice') });
+    } catch (err) {
+      log.error('voice engine unavailable', errMsg(err));
+      voice = null;
+      return pushBar();
+    }
+    voiceOff = voice.on(onVoice);
+    pushHints(); // the user's own words count from the start, before the agent sends any hints
+    // Load models now so listening can start instantly later.
+    voice.prepare().catch((err) => {
+      log.warn('voice prepare failed', errMsg(err));
+      voiceLoading = undefined;
+      pushBar();
+    });
+  }
+  function startListening(): void {
+    const v = voice;
+    if (!v || v.listening || !store.get().voiceEnabled) return;
+    v.startListening().then(pushBar, (err) => {
+      log.warn('startListening failed', errMsg(err));
+      notice = `The microphone did not start: ${errMsg(err)}`;
+      pushBar();
+    });
+  }
+  function stopListening(): void {
+    const v = voice;
+    if (!v || !v.listening) return;
+    v.stopListening().then(pushBar, (err) => log.warn('stopListening failed', errMsg(err)));
   }
 
   /* ---------------- motion artwork (assets/motion, read once, served to the orb) ---------------- */
@@ -398,6 +517,8 @@ function main(): void {
     log.debug(`panel shown (${why})`);
     void noteForeground(500);
     agent.activate();
+    const s = store.get();
+    if (s.voiceEnabled && s.autoListen) startListening();
   }
   function hidePanel(why: string): void {
     if (!panelOpen && !bar.isVisible()) return;
@@ -412,19 +533,34 @@ function main(): void {
     }, motionMs('disappear') + 20);
     notice = null;
     agent.deactivate();
+    stopListening();
     clearDrawings('hidden');
   }
-  /** The toggle hotkey: show Groot with the text field open and focused; pressed again, hide. */
   function togglePanel(): void {
     if (panelOpen && bar.isVisible()) hidePanel('toggle');
-    else openTyper();
+    else showPanel('toggle');
   }
-  /** A click on the logo while a task runs: stop it (resume a paused one). Otherwise the renderer toggles the text field itself. */
+  function toggleMic(): void {
+    if (!store.get().voiceEnabled) {
+      notice = 'Voice is off. Turn it on in Settings, or double-click the logo to type.';
+      return pushBar();
+    }
+    if (!voice) {
+      notice = 'Voice input is not available yet. Double-click the logo to type instead.';
+      return pushBar();
+    }
+    if (voice.listening) stopListening();
+    else {
+      if (MOCK) (voice as MockVoice).scriptNext();
+      startListening();
+    }
+  }
+  /** One click on the orb: stop a running task (resume a paused one), otherwise toggle listening. */
   function orbClick(): void {
     const phase = agent.getState().phase;
     if (phase === 'paused') agent.resume();
     else if (RUNNING.has(phase)) stopTask('orb click');
-    else openTyper();
+    else toggleMic();
   }
   function openTyper(): void {
     showPanel('type');
@@ -464,6 +600,7 @@ function main(): void {
     const running = RUNNING.has(phase);
     const items: MenuItemConstructorOptions[] = [
       { label: 'Type a request', accelerator: TYPE_HOTKEY, click: openTyper },
+      { label: voice?.listening ? 'Stop listening' : 'Start listening', enabled: !running, click: toggleMic },
     ];
     if (phase === 'paused') items.push({ label: 'Resume', click: () => agent.resume() });
     items.push(
@@ -502,7 +639,15 @@ function main(): void {
     const hk = store.get().hotkeys;
     tryRegister(hk.toggle, togglePanel);
     if (hk.toggle !== TYPE_HOTKEY && hk.pushToTalk !== TYPE_HOTKEY) tryRegister(TYPE_HOTKEY, openTyper);
-    // hotkeys.pushToTalk is ignored: Groot has no voice.
+    if (hk.pushToTalk && hk.pushToTalk !== hk.toggle) {
+      // globalShortcut reports key presses only (no release), so this is press-to-talk:
+      // it opens the panel and starts listening; voice endpointing ends the utterance.
+      tryRegister(hk.pushToTalk, () => {
+        if (!panelOpen || !bar.isVisible()) showPanel('talk hotkey');
+        if (MOCK) (voice as MockVoice | null)?.scriptNext();
+        startListening();
+      });
+    }
   }
   function testHotkey(acc: unknown): { ok: boolean; reason?: string } {
     if (typeof acc !== 'string' || !acc.trim()) return { ok: false, reason: 'Press a key combination.' };
@@ -547,6 +692,11 @@ function main(): void {
       } catch (err) {
         log.warn('setLoginItemSettings failed', errMsg(err));
       }
+    }
+    if (JSON.stringify(next.vocabulary) !== JSON.stringify(prev.vocabulary)) pushHints();
+    if (next.voiceEnabled !== prev.voiceEnabled || next.language !== prev.language) {
+      setupVoice();
+      if (next.voiceEnabled && next.autoListen && panelOpen) startListening();
     }
     pushBar();
   });
@@ -613,7 +763,7 @@ function main(): void {
     if (typeof id === 'string') agent.resolveConfirm(id, approved === true);
   });
   on(IPC.barResume, () => agent.resume());
-  on(IPC.barToggleMic, () => openTyper()); // no microphone: the old mic action opens the text field
+  on(IPC.barToggleMic, () => toggleMic());
   on(IPC.barHide, () => hidePanel('hide'));
   on(IPC.barOpenSettings, () => settingsWin.open());
   on(UI.barOrbClick, () => orbClick());
@@ -696,6 +846,7 @@ function main(): void {
         }
       });
   }
+  setupVoice();
 
   // First run (or GROOT_ONBOARDING=1): the setup guide comes before the logo. Mock mode skips it unless asked.
   const wantOnboarding = process.env.GROOT_ONBOARDING === '1' || (!MOCK && !store.get().onboarded);
@@ -723,10 +874,11 @@ function main(): void {
       if (MOCK && process.env.GROOT_MOCK_OPEN_SETTINGS === '1') settingsWin.open();
       const autorun = process.env.GROOT_MOCK_AUTORUN;
       if (MOCK && autorun === 'tour') {
-        // Every logo state in ~12 s: thinking, acting/typing, approval, pause, answer, error, disappear.
+        // Every orb state in ~15 s: a spoken request, thinking, acting/typing, approval, pause, answer + speaking, error, disappear.
         setTimeout(() => {
           (agent as MockAgent).tour();
-          agent.submit('open notepad and type a shopping list', 'typed');
+          (voice as MockVoice | null)?.scriptNext();
+          startListening();
         }, 600);
         setTimeout(() => hidePanel('tour end'), 14600);
       }
@@ -764,6 +916,7 @@ function main(): void {
     tray?.destroy();
     tray = null;
     const jobs: Promise<unknown>[] = [agent.dispose()];
+    if (voice) jobs.push(voice.dispose());
     for (const b of backends) jobs.push(b.close());
     for (const b of statusBackends.values()) jobs.push(b.close());
     try {
