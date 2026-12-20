@@ -27,6 +27,8 @@ export interface ExecEnv {
   isOwnHwnd(hwnd: number): boolean;
   /** Window that keyboard input should go to when Groot's own panel is in front; null if none needed. */
   refocusHwnd(): number | null;
+  /** How long a launched app may take to show a window (default OPEN_VERIFY_MS). */
+  openVerifyMs?: number;
 }
 
 export interface Planned {
@@ -458,8 +460,8 @@ export async function runPlanned(p: Planned, env: ExecEnv): Promise<ExecResult> 
 }
 
 /** Verification budget after an open: the app's window must be in front within this. */
-export const OPEN_VERIFY_MS = 3000;
-const OPEN_POLL_MS = 200;
+export const OPEN_VERIFY_MS = 10000;
+const OPEN_POLL_MS = 100;
 
 function appWindow(o: OpenApp, ws: WindowInfo[], isOwn: (h: number) => boolean): WindowInfo | null {
   const t = o.title.toLowerCase();
@@ -511,19 +513,27 @@ async function runOpenApp(o: OpenApp, env: ExecEnv, t0: number): Promise<ExecRes
   const rs = await env.helper.act([{ t: 'launch', target: o.launchTarget }], { signal: env.signal });
   const r = rs[0];
   if (!r) return aborted();
-  if (!r.ok) return { ok: false, code: r.code ?? 'failed', note: [r.code, r.error ?? r.detail].filter(Boolean).join(': '), ms: Date.now() - t0, openName: o.name };
+  // A helper call abandoned as stuck is not a failed launch: the shell usually completes it anyway.
+  const stuck = !r.ok && /abandon|stuck|timeout/i.test(`${r.code ?? ''} ${r.error ?? ''} ${r.detail ?? ''}`);
+  if (!r.ok && !stuck) return { ok: false, code: r.code ?? 'failed', note: [r.code, r.error ?? r.detail].filter(Boolean).join(': '), ms: Date.now() - t0, openName: o.name };
   const actedAt = Date.now();
-  // A launch result ("launching Discord") is unconfirmed until a window of the app is in front.
-  const deadline = actedAt + OPEN_VERIFY_MS;
-  await env.helper.waitStable({ quietMs: WAIT_QUIET_MS, timeoutMs: OPEN_VERIFY_MS, untilWindow: o.title }).catch(() => null);
+  // A launch ("launching Discord") is unconfirmed until a window of the app is in front: poll
+  // cheaply (no tree) every OPEN_POLL_MS up to openVerifyMs. Never handed to the model meanwhile.
+  const verifyMs = env.openVerifyMs ?? OPEN_VERIFY_MS;
+  const deadline = actedAt + verifyMs;
+  let lastFocusTry = actedAt;
   for (;;) {
     if (env.signal.aborted) return aborted();
-    const s = await peek();
-    if (isApp(o, s.foreground, env.isOwnHwnd)) return { ok: true, ms: Date.now() - t0, actedAt, openPath: 'launched', openName: o.name, note: `launched ${o.name}` };
+    const s = await peek().catch(() => null);
+    if (s && isApp(o, s.foreground, env.isOwnHwnd)) return { ok: true, ms: Date.now() - t0, actedAt, openPath: 'launched', openName: o.name, note: `launched ${o.name}` };
+    // Its window exists but lost the focus race: bring it forward (at most once a second).
+    const bw = s ? appWindow(o, s.windows, env.isOwnHwnd) : null;
+    if (bw && Date.now() - lastFocusTry >= 1000) {
+      lastFocusTry = Date.now();
+      if (await focusExisting(bw)) return { ok: true, ms: Date.now() - t0, actedAt, openPath: 'launched', openName: o.name, note: `launched ${o.name} and brought it to the front` };
+    }
     if (Date.now() >= deadline) {
-      const w = appWindow(o, s.windows, env.isOwnHwnd);
-      if (w && (await focusExisting(w))) return { ok: true, ms: Date.now() - t0, actedAt, openPath: 'launched', openName: o.name, note: `launched ${o.name} and brought it to the front` };
-      return { ok: false, code: 'timeout', note: `launched ${o.name} but no ${o.name} window came to the front within ${OPEN_VERIFY_MS / 1000} s`, ms: Date.now() - t0, openPath: 'unconfirmed', openName: o.name };
+      return { ok: false, code: 'timeout', note: `launched ${o.name} but no ${o.name} window came to the front within ${Math.round(verifyMs / 1000)} s`, ms: Date.now() - t0, openPath: 'unconfirmed', openName: o.name };
     }
     await sleep(OPEN_POLL_MS, env.signal);
   }
