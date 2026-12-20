@@ -475,7 +475,8 @@ test('A: "open slack and go to general and write hello team": Slack opens before
   assert.equal(typed.length, 1, 'nothing ran twice');
   assert.equal(s.helper.steps.filter((x) => x.t === 'clickEl').length, 1, 'general clicked once');
   assert.match(s.sends()[0].text, /rest of a longer spoken request/);
-  assert.equal(s.taskLogs().filter((l) => /eager=clause/.test(l)).length, 2);
+  assert.match(s.taskLogs()[0], /eager=recognition/, 'open slack started the moment it was heard');
+  assert.equal(s.taskLogs().filter((l) => /eager=(clause|recognition)/.test(l)).length, 2);
   await s.agent.dispose();
 });
 
@@ -574,5 +575,55 @@ test('E: review = never: no approval asked, the model is told everything is pre-
   await sleep(30);
   assert.equal(s.fac.created.length, 2, 'new session with the normal prompt');
   assert.doesNotMatch(s.fac.created[1].opened[0].system, /pre-approved/);
+  await s.agent.dispose();
+});
+
+test('A: recognition: "groot open discord" then a pause starts Discord at once; a retraction opener never fires', async () => {
+  const s = setup({ replies: ['done ok'] });
+  s.agent.activate();
+  await sleep(40);
+  s.agent.speechStarted();
+  s.agent.speechPartial('groot open');
+  await sleep(20);
+  s.agent.speechPartial('groot open discord');
+  await s.until(() => s.helper.steps.some((x) => x.t === 'launch'), 1000);
+  assert.ok(s.logs.some((l) => /eager recognition 1 "open discord"/.test(l)));
+  await sleep(300);
+  s.agent.submit('Groot, open Discord.', 'voice');
+  await s.idle();
+  assert.equal(s.helper.steps.filter((x) => x.t === 'launch').length, 1, 'the final did not run it again');
+  assert.equal(s.sends().length, 0);
+  // a retraction opener holds
+  s.agent.speechStarted();
+  s.agent.speechPartial('no wait open warp');
+  await sleep(100);
+  assert.ok(!s.logs.some((l) => /eager recognition 1 "open warp"/.test(l)));
+  s.agent.speechDiscarded();
+  await s.agent.dispose();
+});
+
+test('C: a follow-up waits for the just-opened window to list its elements before its first turn', async () => {
+  const s = setup({ replies: ['click 1\ndone ok'] });
+  s.helper.launchMode = 'pending';
+  s.agent.activate();
+  await sleep(40);
+  // Discord opens as a splash (2 elements), the real window (14 elements) replaces it 800 ms later.
+  s.helper.hooks.push((st, h) => {
+    if (st.t === 'launch') {
+      const w = h.addWindow({ title: 'Discord', process: 'discord.exe', els: [{ role: 'text', name: 'Starting' }, { role: 'image', name: 'logo' }] });
+      setTimeout(() => {
+        w.els = Array.from({ length: 14 }, (_, i) => ({ role: 'link', name: `channel ${i}` }));
+        h.change();
+      }, 800);
+    }
+    return undefined;
+  });
+  await s.say('open discord');
+  await s.say('and go to channel 3');
+  await s.idle();
+  // It saw the real window (not the splash): "channel 3" was found and clicked locally, no model turn.
+  assert.equal(s.sends().length, 0);
+  assert.ok(s.helper.steps.some((x) => x.t === 'clickEl'));
+  assert.ok(s.logs.some((l) => /waited \d+ms for the opened window to become usable/.test(l)));
   await s.agent.dispose();
 });

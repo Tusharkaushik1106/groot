@@ -44,8 +44,8 @@ import { matchElementCommand } from './elementfast';
 import { isNoUtterance, isStopUtterance, isYesUtterance } from './safety';
 import { asksForContent, cleanUtterance, isAckOnly, isContinuation, isCorrection, isShowRequest, isWakeOnly, isWriteRequest, mergeUtterances, promisesMore, smallTalkReply, startsWithCommand } from './utterance';
 import { buildVocab, cleanName, correctTargets, type Correction } from './correct';
-import { confirmAnswer, isContentFree, isDangling, isPreamble, matchDispatched, normWords, opensWithRetraction, readyClauses, stableWordCount, startsWithCommandWord, stripLeadingConnective, textFromClause } from './eager';
-import { LiveScreen } from './screen';
+import { confirmAnswer, isContentClause, isContentFree, recognizedCommand, splitClauses, isDangling, isPreamble, matchDispatched, normWords, opensWithRetraction, readyClauses, stableWordCount, startsWithCommandWord, stripLeadingConnective, textFromClause } from './eager';
+import { LiveScreen, TREE_OPTS } from './screen';
 import { RecipeStore, fillRound, normRequest, resolveSlots, startProc, toRound, type Recipe, type RecipeRound } from './recipes';
 
 /* ----------------------------- constants ------------------------------------ */
@@ -72,6 +72,11 @@ export const MERGE_WINDOW_MS = 4000;
 export const PREFIX_MS = 6000;
 /** Longest wait at the safety gate for the end of an utterance. */
 const UTT_WAIT_MAX_MS = 20000;
+/** After an open/focus, the next request's first turn waits up to this long for a usable window. */
+export const USABLE_WAIT_MS = 3000;
+/** A window with at least this many elements is usable (else: element count stable for USABLE_STABLE_MS). */
+const USABLE_ELEMENTS = 12;
+const USABLE_STABLE_MS = 300;
 /** An answer to Groot's question is accepted this long after it was asked. */
 export const ASK_WINDOW_MS = 90_000;
 /** A held task resumes on its own if speech never produces a final transcript. */
@@ -187,8 +192,13 @@ class Task {
   /** Held while the user speaks: nothing executes until released (speech may be an ack) or cancelled. */
   hold: Promise<void> | null = null;
   releaseHold: (() => void) | null = null;
-  /** Dispatched from a live transcript before the user finished ("clause"), or kept after a revision ("revised"). */
-  eager: '' | 'clause' | 'revised' = '';
+  /**
+   * What started it: recognition (a complete fast-path command seen in a partial), clause (a leading
+   * clause of a longer partial), tentative (speech probably ended), final; revised = kept after a revision.
+   */
+  eager: '' | 'recognition' | 'clause' | 'tentative' | 'final' | 'revised' = '';
+  /** Time spent waiting for opened apps' windows (ms). */
+  openWait = 0;
   /** Waiting at the safety gate for the user to finish speaking. */
   riskWait = false;
 
@@ -330,6 +340,10 @@ export interface AgentDeps {
   ownPid?: number;
   /** Conversation token budget before a reset between tasks (default CONTEXT_BUDGET; simulator sweeps it). */
   contextBudget?: number;
+  /** How long a launched app may take to show its window (default OPEN_VERIFY_MS; tests shorten it). */
+  openVerifyMs?: number;
+  /** Cap on waiting for a just-opened window to become usable before a queued request's first turn. */
+  usableWaitMs?: number;
 }
 
 /** A clause dispatched before the end of the utterance. */
@@ -435,6 +449,10 @@ export class Agent implements AgentController {
   /** Compact plain-text memory carried across conversation resets. */
   private memory: string[] = [];
   private readonly contextBudget: number;
+  private readonly openVerifyMs: number | undefined;
+  private readonly usableWaitMs: number;
+  /** A window was just opened / focused: the next request's first turn waits until it is usable. */
+  private justOpened: { at: number; proc: string; task: number } | null = null;
   private annotTimer: ReturnType<typeof setTimeout> | null = null;
   private hintsTimer: ReturnType<typeof setTimeout> | null = null;
   private lastHints = '';
@@ -455,6 +473,8 @@ export class Agent implements AgentController {
     this.log = deps.log ?? noopLog;
     this.ownPid = deps.ownPid ?? process.pid;
     this.contextBudget = deps.contextBudget ?? CONTEXT_BUDGET;
+    this.openVerifyMs = deps.openVerifyMs;
+    this.usableWaitMs = deps.usableWaitMs ?? USABLE_WAIT_MS;
     this.bar = { phase: 'idle', backend: this.settings.backend, tier: this.settings.tier, micOn: false };
     this.screen = new LiveScreen(this.helper, this.log, (s) => this.onSnapshot(s));
     const dir = deps.userDataDir ?? (process.env.APPDATA ? join(process.env.APPDATA, 'Groot') : null);
@@ -878,14 +898,40 @@ export class Agent implements AgentController {
         return;
       }
       if (first && prefix) this.prefix = null;
-      const ref: EagerRef = { task: null, cancelled: false };
-      u.dispatched.push(normWords(c.text));
-      u.refs.push(ref);
-      const at = Date.now();
-      if (!u.firstReadyAt) u.firstReadyAt = at;
-      this.log.info(`agent: eager clause ${k + 1} "${clip(req, 40)}" (${at - u.startedAt}ms into speech)`);
-      this.chain = this.chain.then(() => this.handleSubmit(req, 'voice', at, { eager: ref })).catch((e) => this.log.error('agent: eager submit failed', String(e)));
+      this.dispatchEager(u, c.text, req, 'clause');
     }
+    if (u.stopped) return;
+    // Recognition: the trailing clause is a complete command by itself ("groot open discord", "scroll
+    // down"): start it now, without waiting for a following word, the tentative or the final.
+    const clauses = splitClauses(text);
+    const k = u.dispatched.length;
+    if (k !== clauses.length - 1) return;
+    const c = clauses[k];
+    let req = (k === 0 ? cleanUtterance(c.text) : stripLeadingConnective(c.text)).replace(/[,;.!?]+$/, '').trim();
+    const first = u.refs.every((r) => r === null);
+    if (first && prefix && !isContentFree(prefix)) req = `${prefix} ${req}`;
+    if (!req || !recognizedCommand(req, this.knownNames()) || !matchFastPath(req, this.fastCtx(true))) return;
+    if (first && prefix) this.prefix = null;
+    this.dispatchEager(u, c.text, req, 'recognition');
+  }
+
+  /** Starts one clause of the live transcript through the normal submit path (queue, fast paths, model). */
+  private dispatchEager(u: Utt, clauseText: string, req: string, kind: 'clause' | 'recognition' | 'tentative'): void {
+    const ref: EagerRef = { task: null, cancelled: false };
+    const k = u.dispatched.length;
+    u.dispatched.push(normWords(clauseText));
+    u.refs.push(ref);
+    const at = Date.now();
+    if (!u.firstReadyAt) u.firstReadyAt = at;
+    this.log.info(`agent: eager ${kind} ${k + 1} "${clip(req, 40)}" (${at - u.startedAt}ms into speech)`);
+    this.chain = this.chain.then(() => this.handleSubmit(req, 'voice', at, { eager: ref, eagerKind: kind })).catch((e) => this.log.error('agent: eager submit failed', String(e)));
+  }
+
+  /** Installed app names and running window processes, for recognising complete "open X" commands. */
+  private knownNames(): string[] {
+    const out = this.apps.map((a) => a.name);
+    for (const w of this.screen.current?.windows ?? []) if (!this.isOwnHwnd(w.hwnd)) out.push(w.process.replace(/.exe$/i, ''));
+    return out;
   }
 
   speechTentative(text: string): void {
@@ -901,8 +947,12 @@ export class Agent implements AgentController {
     if (isAckOnly(text) || isWakeOnly(text) || smallTalkReply(text) || this.pendingAsk() || this.mergeable(text) || this.dictationContext(text)) return;
     const req = cleanUtterance(text);
     if (!req || isDangling(req) || (this.prefix && Date.now() - this.prefix.at < PREFIX_MS)) return;
-    // Local commands are instant at submit; only the model call is worth starting early.
-    if (matchFastPath(req, this.fastCtx())) return;
+    // Local commands: run them now (eager), never speculate a model call for them.
+    if (matchFastPath(req, this.fastCtx(true))) {
+      const u = this.utt;
+      if (this.settings.eager && u && !u.stopped && splitClauses(text).length === 1 && !isContentClause(req) && !opensWithRetraction(req) && !isCorrection(req)) this.dispatchEager(u, text, req, 'tentative');
+      return;
+    }
     const task = this.newTask(req, true);
     this.spec = { text, task, startedAt: Date.now() };
     this.stats.specStarted++;
@@ -1013,6 +1063,7 @@ export class Agent implements AgentController {
       task.t0 = at;
       const saved = at - sp.startedAt;
       task.specSavedMs = saved;
+      task.eager = 'tentative';
       this.stats.specUsed++;
       this.stats.specSavedMs += saved;
       this.stats.requests++;
@@ -1026,7 +1077,7 @@ export class Agent implements AgentController {
     this.chain = this.chain.then(() => this.handleSubmit(final, source, at, note ? { note } : {})).catch((e) => this.log.error('agent: submit failed', String(e)));
   }
 
-  private async handleSubmit(text: string, source: 'voice' | 'typed', at: number, opts: { eager?: EagerRef; note?: string; noPrefix?: boolean } = {}): Promise<void> {
+  private async handleSubmit(text: string, source: 'voice' | 'typed', at: number, opts: { eager?: EagerRef; eagerKind?: 'clause' | 'recognition' | 'tentative'; note?: string; noPrefix?: boolean } = {}): Promise<void> {
     if (opts.eager?.cancelled) return;
     if (this.spec) this.discardSpec('discard');
     let note = '';
@@ -1165,7 +1216,7 @@ export class Agent implements AgentController {
     task.merged = merged;
     if (opts.eager) {
       opts.eager.task = task;
-      task.eager = 'clause';
+      task.eager = opts.eagerKind ?? 'clause';
     }
     task.voice = source === 'voice';
     if (mode === 'answer') task.userTexts.push(said);
@@ -1364,6 +1415,7 @@ export class Agent implements AgentController {
       userTexts: task.userTexts,
       isOwnHwnd: this.isOwnHwnd,
       refocusHwnd: this.refocusHwnd,
+      openVerifyMs: this.openVerifyMs,
     };
   }
 
@@ -1431,11 +1483,21 @@ export class Agent implements AgentController {
         if (!out.failed && !out.denied && !out.elevated) return this.finish(task, plan.reply, 'fast');
         if (out.denied) return this.finishDenied(task, out.denied);
         if (out.elevated) return this.finish(task, ELEVATED_REPLY, 'fast');
-        note = `${note} (Tried locally: ${plan.lines.join('; ')} -> failed: ${out.failed?.note}.)`.trim();
+        // Opening an app never detours through the model: after the full wait, say so plainly.
+        const lastOpen = task.opens[task.opens.length - 1];
+        if (lastOpen?.path === 'unconfirmed' && plan.lines.every((x) => /^open\s/i.test(x))) {
+          return this.finish(task, `I started ${lastOpen.name}, but no ${lastOpen.name} window appeared.`, 'fast');
+        }
+        note =`${note} (Tried locally: ${plan.lines.join('; ')} -> failed: ${out.failed?.note}.)`.trim();
         task.hadFailure = false;
       }
     }
     await helperReady;
+    if (task.cancelled) return;
+
+    // A window was just opened for the previous request (a splash screen at first): wait until it is
+    // usable so this request's first turn is not spent on "check".
+    await this.waitUsable(task);
     if (task.cancelled) return;
 
     // 2. Snapshot (reused from the live cache when the screen has not changed).
@@ -1472,6 +1534,32 @@ export class Agent implements AgentController {
     task.source = 'model';
     this.stats.model++;
     await this.runModel(task, snap, note);
+  }
+
+  /** After an open/focus by an earlier task: until the front window lists enough elements (or stops changing). */
+  private async waitUsable(task: Task): Promise<void> {
+    const j = this.justOpened;
+    if (!j || j.task === task.id || Date.now() - j.at > 5000) return;
+    this.justOpened = null;
+    const t0 = Date.now();
+    let last = -1;
+    let sameSince = t0;
+    while (!task.cancelled && Date.now() - t0 < this.usableWaitMs) {
+      const snap = await this.helper.snapshot({ tree: TREE_OPTS, image: false }).catch(() => null);
+      if (!snap) break;
+      const fg = snap.foreground;
+      const n = snap.elements.filter((e) => !this.isOwnHwnd(e.hwnd) && (!fg || e.hwnd === fg.hwnd)).length;
+      if (n >= USABLE_ELEMENTS) break;
+      if (n !== last) {
+        last = n;
+        sameSince = Date.now();
+      } else if (n > 0 && Date.now() - sameSince >= USABLE_STABLE_MS && Date.now() - j.at >= 1000) break; // not a 300 ms-old splash
+      await sleep(100);
+    }
+    const waited = Date.now() - t0;
+    task.openWait += waited;
+    if (waited > 150) this.log.info(`agent: waited ${waited}ms for the opened window to become usable`);
+    this.screen.invalidate();
   }
 
   /** Returns 'done' when handled locally, a note string when a local attempt failed, or null. */
@@ -2098,6 +2186,8 @@ export class Agent implements AgentController {
       task.firstActionAt = res.actedAt ?? Date.now();
       this.set({ lastLatencyMs: task.firstActionAt - task.t0 });
     }
+    if (plan.openApp) task.openWait += res.ms;
+    if (res.ok && (res.openPath || plan.openApp)) this.justOpened = { at: Date.now(), proc: plan.openApp?.procs?.[0] ?? '', task: task.id };
     if (res.openPath || plan.openApp) task.opens.push({ name: res.openName ?? plan.openApp?.name ?? '', path: res.openPath ?? (res.ok ? 'launched' : 'unconfirmed') });
     out.records.push({ src: plan.secret ? `${l.op} (password field)` : l.src, ok: res.ok, note: res.ok ? res.openPath === 'focused-existing' ? res.note : undefined : res.note });
     if (!res.ok) {
@@ -2266,7 +2356,8 @@ export class Agent implements AgentController {
       (task.opens.length ? ` open=${task.opens.map((o) => `${o.name.replace(/\s+/g, '_')}:${o.path}`).join(',')}` : '') +
       ` merged=${task.merged}` +
       (task.corrected.length ? ` corrected="${task.corrected.join(',')}"` : '') +
-      (task.eager ? ` eager=${task.eager}` : '') +
+      (task.eager ? ` eager=${task.eager}` : task.voice && !task.speculative ? ' eager=final' : '') +
+      (task.opens.length ? ` openWait=${task.openWait}` : '') +
       ` reset=${task.reset ? 'yes' : 'no'}`;
     this.stats.lastLog = line;
     this.log.info(line);

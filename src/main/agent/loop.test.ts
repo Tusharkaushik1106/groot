@@ -46,12 +46,12 @@ interface Rig {
   sends(): TurnInput[];
 }
 
-function rig(opts: { replies?: Reply[]; byTier?: Partial<Record<'fastest' | 'balanced' | 'smartest', Reply[]>>; settings?: Partial<Settings>; els?: FakeEl[]; title?: string; process?: string; ft?: number; tps?: number; dir?: string; contextBudget?: number; log?: Logger } = {}): Rig {
+function rig(opts: { replies?: Reply[]; byTier?: Partial<Record<'fastest' | 'balanced' | 'smartest', Reply[]>>; settings?: Partial<Settings>; els?: FakeEl[]; title?: string; process?: string; ft?: number; tps?: number; dir?: string; contextBudget?: number; log?: Logger; openVerifyMs?: number } = {}): Rig {
   const helper = new FakeHelper({ snapshotMs: 3, treeMs: 2, actMs: 2, waitMs: 3 });
   helper.addWindow({ title: opts.title ?? 'Untitled - Notepad', process: opts.process ?? 'notepad.exe', els: opts.els ?? NOTEPAD });
   const fac = scriptedFactory(opts.byTier ?? { fastest: opts.replies ?? ['done ok'] }, { firstTokenMs: opts.ft ?? 15, tokensPerSec: opts.tps ?? 3000, charsPerToken: 4 });
   const settings: Settings = { ...DEFAULT_SETTINGS, ...opts.settings };
-  const agent = new Agent({ helper, createBackend: fac.factory, settings, userDataDir: opts.dir ?? mkdtempSync(join(tmpdir(), 'groot-agent-')), ownPid: 1, contextBudget: opts.contextBudget, log: opts.log });
+  const agent = new Agent({ helper, createBackend: fac.factory, settings, userDataDir: opts.dir ?? mkdtempSync(join(tmpdir(), 'groot-agent-')), ownPid: 1, contextBudget: opts.contextBudget, log: opts.log, openVerifyMs: opts.openVerifyMs ?? 1500 });
   const events: AgentEvent[] = [];
   const states: BarState[] = [];
   agent.on((e) => {
@@ -621,15 +621,33 @@ test('open an app that is not running: launch, then verified in front', async ()
   await r.agent.dispose();
 });
 
-test('launch that stays pending and no window appears: no false success, falls through to the model', async () => {
-  const r = rig({ replies: ["done I couldn't bring Calculator to the front."] });
+test('B: launch that stays pending and no window appears: no false success, no model detour, said plainly', async () => {
+  const r = rig({ replies: ['done should not be asked'] });
   r.helper.launchMode = 'pending';
   r.agent.submit('open calculator', 'typed');
   const s = await r.until((x) => x.phase === 'done' && !(r.agent as unknown as { task: unknown }).task, 8000);
-  assert.equal(s.reply, "I couldn't bring Calculator to the front.");
+  assert.match(s.reply!, /no Calculator window appeared/);
   assert.ok(!r.states.some((x) => x.reply === 'Opened Calculator.'), 'never claimed it opened');
-  assert.match(r.sends()[0].text, /launched Calculator but no Calculator window came to the front/);
-  assert.match(r.agent.stats.lastLog, /open=Calculator:unconfirmed/);
+  assert.equal(r.sends().length, 0, 'no model call');
+  assert.equal(r.helper.steps.filter((x) => x.t === 'launch').length, 1);
+  assert.match(r.agent.stats.lastLog, /open=Calculator:unconfirmed .*openWait=[0-9]+/);
+  await r.agent.dispose();
+});
+
+test('B: a slow app whose window appears after 4 s: one launch, no model call, finished when it is in front', async () => {
+  const r = rig({ replies: ['done should not be asked'], openVerifyMs: 10000 });
+  r.helper.launchMode = 'pending';
+  r.helper.hooks.push((st, h) => {
+    if (st.t === 'launch') setTimeout(() => h.addWindow({ title: 'Calculator', process: 'calc.exe', els: [] }), 4000);
+    return undefined;
+  });
+  r.agent.submit('open calculator', 'typed');
+  const s = await r.until((x) => x.phase === 'done' && !(r.agent as unknown as { task: unknown }).task, 9000);
+  assert.equal(s.reply, 'Opened Calculator.');
+  assert.equal(r.sends().length, 0);
+  assert.equal(r.helper.steps.filter((x) => x.t === 'launch').length, 1);
+  assert.match(r.agent.stats.lastLog, /open=Calculator:launched .*openWait=[0-9]+/);
+  assert.ok(Number(/openWait=([0-9]+)/.exec(r.agent.stats.lastLog)![1]) >= 3900);
   await r.agent.dispose();
 });
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { confirmAnswer, isContentFree, isDangling, matchDispatched, normWords, opensWithRetraction, readyClauses, splitClauses, stableWordCount, textFromClause } from './eager';
+import { recognizedCommand, confirmAnswer, isContentFree, isDangling, matchDispatched, normWords, opensWithRetraction, readyClauses, splitClauses, stableWordCount, textFromClause } from './eager';
 import { buildVocab, correctTargets } from './correct';
 
 test('A: clauses split only where the next clause starts with a command', () => {
@@ -84,4 +84,23 @@ test('F: name correction leaves ordinary words alone (cases from the real sessio
   // real mishearings still corrected
   assert.equal(c('open my notebad'), 'open my Notepad');
   assert.match(c('switch to slak'), /^switch to slack$/i);
+});
+
+test('A: recognition: complete commands fire without a following word', () => {
+  const names = ['Discord', 'Visual Studio Code', 'Notepad', 'Notepad++', 'Slack', 'Google Chrome'];
+  assert.ok(recognizedCommand('open discord', names));
+  assert.ok(recognizedCommand('switch to slack', names));
+  assert.ok(recognizedCommand('please open my Slack', names));
+  assert.ok(recognizedCommand('open visual studio code', names));
+  assert.ok(!recognizedCommand('open visual', names), 'a longer installed name starts with it');
+  assert.ok(!recognizedCommand('open visual studio', names));
+  assert.ok(!recognizedCommand('open google', names));
+  assert.ok(!recognizedCommand('open disc', names));
+  assert.ok(!recognizedCommand('no wait open discord', names), 'retraction');
+  assert.ok(recognizedCommand('scroll down', names));
+  assert.ok(recognizedCommand('go back', names));
+  assert.ok(recognizedCommand('new tab', names));
+  assert.ok(recognizedCommand('close this window', names));
+  assert.ok(!recognizedCommand('type hello', names));
+  assert.ok(!recognizedCommand('delete this file', names));
 });

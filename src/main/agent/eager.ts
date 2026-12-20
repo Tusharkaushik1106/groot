@@ -202,3 +202,27 @@ export function textFromClause(final: string, clauses: Clause[], k: number): str
 export function stripLeadingConnective(s: string): string {
   return s.replace(/^(?:(?:and then|and|then|also|after that|next|so)\s+)+/i, '').trim();
 }
+
+/* ----------------------------- recognition ---------------------------------- */
+
+const ARG_FREE = /^(scroll (up|down)( a bit)?|page (up|down)|(open )?(a )?new tab|go back|go forward|refresh( the page| this page)?|reload( the page| this page)?|close (this|the) (window|tab)|minimi[sz]e (this|the) window|maximi[sz]e (this|the) window)$/;
+const OPEN_VERB = /^(open|launch|start|switch to|go to|bring up)\s+(?:(?:my|the)\s+)?(.+)$/;
+
+/**
+ * A command that is complete by itself the moment it appears in a partial: an argument-free command
+ * ("scroll down", "new tab", "go back"), or open / launch / start / switch to / go to + the exact name of
+ * an installed app or open window, when no longer known name starts with the same words
+ * ("open visual" never fires while "Visual Studio Code" is installed).
+ */
+export function recognizedCommand(req: string, names: string[]): boolean {
+  const s = normWords(req.replace(/^(?:(?:please|can you|could you|now|just)\s+)+/i, '')).join(' ');
+  if (!s || RETRACTION.test(s)) return false;
+  if (ARG_FREE.test(s)) return true;
+  const m = OPEN_VERB.exec(s);
+  if (!m) return false;
+  const target = m[2].replace(/\s+(app|application|for me|please)$/, '').trim();
+  if (!target) return false;
+  const known = names.map((n) => normWords(n.replace(/[_-]+/g, ' ')).join(' ')).filter(Boolean);
+  if (!known.includes(target)) return false;
+  return !known.some((k) => k !== target && k.startsWith(target + ' '));
+}

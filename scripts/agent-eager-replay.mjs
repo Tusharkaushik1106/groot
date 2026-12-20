@@ -30,6 +30,20 @@ const WORD_MS = 270; // speaking pace used by the replay sandbox
 
 const SCENARIOS = [
   {
+    id: 'eager-pause',
+    title: 'the real session: "groot open discord", pause, 1 s later "and go to general chat" (Discord not running)',
+    desktop: { windows: [{ app: 'notepad' }] },
+    say: 'groot open discord',
+    nameAt: 3,
+    pauseMs: 700,
+    then: { afterMs: 1000, say: 'and go to general chat' },
+    fake: [{ match: 'general', reply: 'check Discord' }, 'done ok'],
+    check: (d, r) => [
+      ['Discord in front, #general-chat', d.fgWin()?.process === 'discord.exe' && /general-chat/.test(d.fgWin()?.title() ?? '')],
+      ['one launch', d.log.filter((e) => /^launch/.test(String(e.step))).length === 1],
+    ],
+  },
+  {
     id: 'eager-stream',
     title: 'open discord and go to general chat and write hello team (Discord running, minimized)',
     desktop: { windows: [{ app: 'notepad' }, { app: 'discord', minimized: true }] },
@@ -44,9 +58,9 @@ const SCENARIOS = [
   },
   {
     id: 'eager-retraction',
-    title: 'open notepad no wait open discord and go to memes',
+    title: 'open notes no wait open discord and go to memes',
     desktop: { windows: [{ app: 'brave', tabs: ['https://stream.example/'] }, { app: 'discord', minimized: true }] },
-    say: 'open notepad no wait open discord and go to memes',
+    say: 'open notes no wait open discord and go to memes',
     fake: ['open Discord\ndone Opened Discord.', 'done ok'],
     check: (d, r) => [
       ['Notepad never opened', !d.z.some((w) => w.process === 'notepad.exe')],
@@ -139,16 +153,30 @@ async function runOne(live, sc, eager, budget) {
   agent.speechStarted();
   let clauseComplete = null;
   let spokenComplete = null;
+  let nameHeard = null;
   for (let i = 1; i <= words.length; i++) {
     await sleep(WORD_MS);
     const part = words.slice(0, i).join(' ');
     const stableChars = STABLE ? (i < words.length ? words.slice(0, i - 1).join(' ').length + (i > 1 ? 1 : 0) : part.length) : undefined;
     agent.speechPartial(part, stableChars);
     if (i === sc.nextAt) spokenComplete = desk.ms();
+    if (i === sc.nameAt) nameHeard = desk.ms();
   }
-  await sleep(285);
+  await sleep(sc.pauseMs ?? 285);
   const final = desk.ms();
   agent.submit(sc.say, 'voice');
+  if (sc.then) {
+    // The user's real case: a pause after the app name, then the rest as a second utterance.
+    await sleep(sc.then.afterMs);
+    agent.speechStarted();
+    const w2 = sc.then.say.split(' ');
+    for (let i = 1; i <= w2.length; i++) {
+      await sleep(WORD_MS);
+      agent.speechPartial(w2.slice(0, i).join(' '));
+    }
+    await sleep(285);
+    agent.submit(sc.then.say, 'voice');
+  }
   const tEnd = Date.now() + 30000;
   let quiet = 0;
   while (Date.now() < tEnd) {
@@ -162,11 +190,12 @@ async function runOne(live, sc, eager, budget) {
   const acts = desk.log.slice(nLog).filter((e) => e.step && !/^snapshot|^wait/.test(String(e.step)));
   const firstAction = acts.length ? acts[0].t : null;
   const riskyAt = sc.risky ? desk.events.find((e) => e.kind === sc.risky)?.t ?? null : null;
-  const eagerLine = logs.find((l) => /eager clause 1 /.test(l));
+  const eagerLine = logs.find((l) => /eager \w+ 1 /.test(l));
+  const channelAt = desk.events.find((e) => e.kind === 'channel')?.t ?? null;
   // The first clause became complete when the first word of the second clause was spoken.
   const m = eagerLine ? / (\d+)ms into speech/.exec(eagerLine) : null;
   if (eagerLine) clauseComplete = Number(eagerLine.split(' ')[0]);
-  const r = { eager, final, firstAction, riskyAt, confirms, clauseComplete, spokenComplete, intoSpeech: m ? Number(m[1]) : null, t0 };
+  const r = { eager, final, firstAction, riskyAt, confirms, clauseComplete, spokenComplete, nameHeard, channelAt, intoSpeech: m ? Number(m[1]) : null, t0, taskLogs: logs.filter((l) => /\[agent\] #/.test(l)) };
   r.checks = sc.check(desk, r).map(([n, ok]) => ({ n, ok: !!ok }));
   r.pass = r.checks.every((c) => c.ok);
   r.logs = logs;
@@ -194,9 +223,11 @@ for (const sc of scs) {
     const fd = r.firstAction !== null && r.clauseComplete !== null ? `${r.firstAction - r.clauseComplete}ms` : '-';
     console.log(
       `${(eager ? (r.pass ? 'PASS' : 'FAIL') : 'base').padEnd(5)} ${sc.id.padEnd(17)} eager=${eager ? 'on ' : 'off'} firstAction vs final=${fa.padStart(8)}  vs clause spoken=${fc.padStart(6)}  vs clause dispatched=${fd.padStart(6)}` +
-        (r.intoSpeech !== null ? `  (clause 1 dispatched ${r.intoSpeech}ms into ${sc.say.split(' ').length * WORD_MS}ms of speech)` : ''),
+        (r.intoSpeech !== null ? `  (clause 1 dispatched ${r.intoSpeech}ms into speech)` : '') +
+        (r.nameHeard !== null ? `  | first action vs app name heard=${r.firstAction === null ? '-' : r.firstAction - r.nameHeard}ms, channel open vs app name heard=${r.channelAt === null ? '-' : r.channelAt - r.nameHeard}ms` : ''),
     );
     if (eager) for (const c of r.checks) if (!c.ok) console.log(`      x ${c.n}`);
+    if (sc.nameAt) for (const l of r.taskLogs) console.log(`      ${l.replace(/^d+ /, '').slice(0, 200)}`);
     if (VERBOSE || (!r.pass && eager)) for (const l of r.logs) console.log(`      ${l.slice(0, 220)}`);
   }
 }
